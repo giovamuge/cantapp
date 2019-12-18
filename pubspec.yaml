@@ -19,6 +19,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  shared:
+    path: _shared/
     
   # Add the dependency for the Firebase Core Flutter SDK
   cloud_firestore: ^0.12.9+4

@@ -1,0 +1,24 @@
+name: voice_input
+description: "Native microphone analysis for following a singer."
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  very_good_analysis: ^11.1.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.mugellisoftware.cantapp.voice_input
+        pluginClass: VoiceInputPlugin
+      ios:
+        pluginClass: VoiceInputPlugin

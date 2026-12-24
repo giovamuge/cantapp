@@ -1,0 +1,25 @@
+name: library_repository
+description: "Songs, songbooks and setlists of the user."
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  drift: ^2.36.0
+  equatable: ^3.0.0
+  library_database:
+    path: ../library_database
+  library_storage:
+    path: ../library_storage
+  path: ^1.9.1
+  song_format:
+    path: ../song_format
+  song_package:
+    path: ../song_package
+
+dev_dependencies:
+  mocktail: ^1.0.5
+  test: ^1.26.0
+  very_good_analysis: ^11.1.0

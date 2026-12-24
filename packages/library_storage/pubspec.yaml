@@ -1,0 +1,14 @@
+name: library_storage
+description: "Private files of the library: originals and temporary copies."
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  path: ^1.9.1
+
+dev_dependencies:
+  test: ^1.26.0
+  very_good_analysis: ^11.1.0

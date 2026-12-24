@@ -1,0 +1,14 @@
+name: song_package
+description: "The .cantapp exchange format: songs only Cantapp can open."
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  cryptography: ^2.9.0
+
+dev_dependencies:
+  test: ^1.26.0
+  very_good_analysis: ^11.1.0

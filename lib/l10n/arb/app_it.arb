@@ -1,0 +1,485 @@
+{
+  "@@locale": "it",
+  "tabSongs": "Brani",
+  "tabSongbooks": "Libretti",
+  "tabSetlists": "Scalette",
+  "tabSettings": "Impostazioni",
+  "songCount": "{count, plural, =1{1 brano} other{{count} brani}}",
+  "@songCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "genericErrorTitle": "Qualcosa è andato storto",
+  "genericErrorMessage": "Riprova tra poco.",
+  "cancel": "Annulla",
+  "save": "Salva",
+  "delete": "Elimina",
+  "rename": "Rinomina",
+  "share": "Condividi",
+  "close": "Chiudi",
+  "back": "Indietro",
+  "play": "Suona",
+  "noResultsTitle": "Nessun risultato",
+  "noResultsMessage": "Prova con altre parole.",
+  "songsSearchHint": "Titolo, verso o numero",
+  "searchFavoritesHint": "Cerca nei preferiti",
+  "searchStartTitle": "Cosa ti ricordi?",
+  "searchStartMessage": "Un titolo, un verso o il numero sul libretto. Va bene anche con qualche errore.",
+  "songsSearchClear": "Cancella",
+  "songsFavorites": "Preferiti",
+  "songsNoFavoritesTitle": "Nessun preferito",
+  "songsNoFavoritesMessage": "Tieni premuto un brano per aggiungerlo ai preferiti.",
+  "songsEmptyTitle": "La libreria è vuota",
+  "songsEmptyMessage": "Importa un libretto: Cantapp riconosce titoli, testi e accordi.",
+  "songNumberInline": "n. {number}",
+  "@songNumberInline": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "songWithoutSongbook": "Senza libretto",
+  "songHasChords": "Con accordi",
+  "songFavorite": "Preferito",
+  "songAddFavorite": "Aggiungi ai preferiti",
+  "songRemoveFavorite": "Rimuovi dai preferiti",
+  "songAddToSetlist": "Aggiungi a una scaletta",
+  "songAddedToSetlist": "Aggiunto alla scaletta",
+  "songEdit": "Modifica testo e accordi",
+  "songOriginalPage": "Pagina originale",
+  "songOriginalImage": "Immagine originale",
+  "songShowWords": "Mostra le parole",
+  "songShowScore": "Mostra lo spartito",
+  "songScore": "Spartito",
+  "songDelete": "Elimina brano",
+  "songDeleteMessage": "Il brano verrà rimosso dalla libreria e dalle scalette.",
+  "songNotFound": "Brano non trovato",
+  "deleteQuestion": "Eliminare \"{name}\"?",
+  "@deleteQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetKey": "Tonalità",
+  "sheetKeyValue": "Tonalità {key}",
+  "@sheetKeyValue": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetCapoValue": "Capotasto {fret}",
+  "@sheetCapoValue": {
+    "placeholders": {
+      "fret": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetKeyAndText": "Tonalità e testo",
+  "sheetText": "Testo",
+  "sheetTextSize": "Dimensione del testo",
+  "sheetScrollStart": "Scorrimento automatico",
+  "sheetScrollStop": "Ferma scorrimento",
+  "sheetSlower": "Più lento",
+  "sheetFaster": "Più veloce",
+  "sheetSpeed": "Velocità {level}",
+  "@sheetSpeed": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetFollowStart": "Segui la voce",
+  "sheetFollowStop": "Smetti di seguire la voce",
+  "sheetFollowDenied": "Per seguire la voce consenti l''uso del microfono nelle Impostazioni.",
+  "sheetFollowNoLyrics": "Questo brano non ha un testo da seguire.",
+  "sheetFollowUnavailable": "Microfono non disponibile.",
+  "sheetChorus": "Ritornello",
+  "optionsOriginalKey": "Torna alla tonalità originale",
+  "optionsKeyDown": "Abbassa di un semitono",
+  "optionsKeyUp": "Alza di un semitono",
+  "optionsCapo": "Capotasto",
+  "optionsNoCapo": "No",
+  "optionsCapoDown": "Capotasto più in basso",
+  "optionsCapoUp": "Capotasto più in alto",
+  "optionsShowChords": "Mostra accordi",
+  "optionsItalianNames": "Nomi italiani",
+  "chordMajor": "{note} maggiore",
+  "@chordMajor": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "chordMinor": "{note} minore",
+  "@chordMinor": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "chordSimplified": "Posizione semplificata.",
+  "chordFrets": "tasti {frets}",
+  "@chordFrets": {
+    "placeholders": {
+      "frets": {
+        "type": "String"
+      }
+    }
+  },
+  "chordMutedString": "muta",
+  "chordLabel": "Accordo {name}, {frets}",
+  "@chordLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "frets": {
+        "type": "String"
+      }
+    }
+  },
+  "editorTitle": "Modifica brano",
+  "editorTitleMissing": "Il titolo è obbligatorio",
+  "editorLeaveTitle": "Uscire senza salvare?",
+  "editorLeaveMessage": "Le modifiche andranno perse.",
+  "editorLeaveConfirm": "Esci",
+  "editorTitleField": "Titolo",
+  "editorArtistField": "Autore (facoltativo)",
+  "editorBodyField": "Testo e accordi",
+  "editorHelp": "Puoi incollare un testo con gli accordi scritti sopra le parole: Cantapp li mette al loro posto, tra parentesi quadre. Lascia una riga vuota tra le strofe e scrivi Ritornello o Bridge sopra quelle parti.",
+  "songbooksImport": "Importa",
+  "songbooksEmptyTitle": "Nessun libretto",
+  "songbooksEmptyMessage": "Scansiona le pagine di un libretto di carta, oppure importa un PDF, delle foto o un testo.",
+  "songbooksAdd": "Aggiungi un libretto",
+  "songbookIndex": "Indice",
+  "songbookOriginal": "Originale",
+  "songbookRename": "Rinomina libretto",
+  "songbookDeleteMessage": "Verranno eliminati il libretto, il file originale e tutti i suoi brani.",
+  "songbookEmptyTitle": "Nessun brano",
+  "songbookEmptyMessage": "Questo libretto è vuoto.",
+  "songbookGoToNumber": "Vai al numero",
+  "songbookSearch": "Cerca nel libretto",
+  "songbookSearchClose": "Chiudi ricerca",
+  "songbookNumberHint": "Numero",
+  "songbookSearchHint": "Titolo o primo verso",
+  "sourceMissingTitle": "File non disponibile",
+  "sourceMissingMessage": "Il file originale non è più presente.",
+  "setlistsNewTitle": "Nuova scaletta",
+  "setlistsNewHint": "Es. Messa di domenica",
+  "setlistsCreate": "Crea",
+  "setlistsEmptyTitle": "Nessuna scaletta",
+  "setlistsEmptyMessage": "Prepara l''ordine dei brani per una celebrazione, una prova o un concerto e scorrili in sequenza, anche con la pedaliera.",
+  "setlistRename": "Rinomina scaletta",
+  "setlistDeleteMessage": "I brani restano nella libreria.",
+  "setlistEdit": "Modifica",
+  "setlistEditDone": "Fine",
+  "setlistContinue": "Continua dal {number}",
+  "@setlistContinue": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "setlistRestart": "Ricomincia da capo",
+  "setlistPlayed": "Già suonato",
+  "setlistRemoveSong": "Togli {title}",
+  "@setlistRemoveSong": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "setlistMoveSong": "Sposta {title}",
+  "@setlistMoveSong": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "setlistAddSongs": "Aggiungi brani",
+  "setlistEmptyTitle": "Scaletta vuota",
+  "setlistEmptyMessage": "Aggiungi i brani nell''ordine in cui li suonerai.",
+  "setlistSearchSong": "Cerca un brano",
+  "setlistPosition": "{index} di {count}",
+  "@setlistPosition": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setlistNext": "Poi: {title}",
+  "@setlistNext": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLook": "Aspetto",
+  "settingsThemeLight": "Chiaro",
+  "settingsThemeSystem": "Sistema",
+  "settingsThemeDark": "Palco",
+  "settingsChords": "Accordi",
+  "settingsNotation": "Nomi degli accordi",
+  "settingsShowChords": "Mostra gli accordi",
+  "settingsPlaying": "Durante l''esecuzione",
+  "settingsStageTitle": "Tocca lo spartito per la modalità palco",
+  "settingsStageMessage": "Nasconde barre e comandi; avvicina due dita per ingrandire.",
+  "settingsPedalTitle": "Pedaliera e tastiera",
+  "settingsPedalMessage": "Pagina giù / freccia giù: avanti (a fine brano passa al successivo della scaletta). Pagina su / freccia su: indietro. Invio: scorrimento automatico.",
+  "settingsLegal": "Note legali",
+  "settingsLegalText": "Cantapp non fornisce né distribuisce brani: è un contenitore per i libretti che importi tu. I file originali restano nella memoria privata dell''app e non vengono mai condivisi. Le condivisioni contengono solo il testo estratto, cifrato e leggibile esclusivamente da Cantapp. Testi e musiche appartengono ai rispettivi autori: condividi solo contenuti che hai il diritto di usare.",
+  "shareMessage": "Apri con Cantapp: {name}",
+  "@shareMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFailed": "Non è stato possibile preparare la condivisione. Riprova.",
+  "sharedSongbookTitle": "Condivisione",
+  "importTitle": "Nuovo libretto",
+  "importMessage": "Cantapp legge le pagine e trova titoli, testi e accordi.",
+  "importScan": "Scansiona le pagine",
+  "importScanMessage": "Con la fotocamera, un foglio dopo l''altro",
+  "importScanUnavailable": "Non disponibile su questo dispositivo",
+  "importFile": "Scegli un file",
+  "importFileMessage": "PDF, testo, ChordPro o condivisione Cantapp",
+  "importPhotos": "Usa delle foto",
+  "importPhotosMessage": "Diventano le pagine di un solo libretto",
+  "importPhotosName": "Foto del {date}",
+  "@importPhotosName": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMMd"
+      }
+    }
+  },
+  "importScanName": "Scansione del {date}",
+  "@importScanName": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMMd"
+      }
+    }
+  },
+  "importTipLight": "Cerca una buona luce, senza ombre sul foglio.",
+  "importTipFlat": "Tieni la pagina più piatta possibile.",
+  "importTipFrame": "Inquadra una pagina alla volta: lo scatto è automatico. Quando hai finito tocca Salva.",
+  "importScanStart": "Inizia la scansione",
+  "importCameraDenied": "Per scansionare, consenti la fotocamera a Cantapp nelle Impostazioni del telefono.",
+  "importPagesFailed": "Le pagine non sono state salvate. Riprova.",
+  "importPickerFailed": "Non è stato possibile aprire la selezione. Riprova.",
+  "importPhaseQueued": "In coda",
+  "importPhaseReading": "Lettura…",
+  "importPhasePages": "Lettura pagine {percent}%",
+  "@importPhasePages": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "importPhaseAnalyzing": "Riconoscimento titoli e accordi…",
+  "importPhaseSaving": "Salvataggio…",
+  "importPhaseDone": "{count, plural, =1{1 brano importato} other{{count} brani importati}}",
+  "@importPhaseDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importOpen": "Apri",
+  "importCanClose": "Puoi chiudere: la lettura continua da sola.",
+  "importReadingTitle": "Leggo le pagine",
+  "importSearchingTitle": "Cerco i brani",
+  "importPreparingTitle": "Preparo il libretto",
+  "importQueue": "File {index} di {count}",
+  "@importQueue": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importStepPages": "Lettura delle pagine",
+  "importStepSongs": "Titoli, testi e accordi",
+  "importStepSongbook": "Libretto",
+  "importStepPage": "{page} di {count}",
+  "@importStepPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importStepDone": "Fatto",
+  "importNameTitle": "Nome del libretto",
+  "importOpenSongbook": "Apri il libretto",
+  "importChangeName": "Cambia nome",
+  "importReadyTitle": "Il libretto è pronto",
+  "importReadyMany": "{count} libretti pronti",
+  "@importReadyMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importOnlyLyrics": "{songs}, solo testo.",
+  "@importOnlyLyrics": {
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "importAllChords": "{songs} con gli accordi.",
+  "@importAllChords": {
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "importSomeChords": "{songs}, {count} con gli accordi.",
+  "@importSomeChords": {
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importAllScores": "{songs} con lo spartito.",
+  "@importAllScores": {
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "importSomeScores": "{songs}, {count} con lo spartito.",
+  "@importSomeScores": {
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importTotal": "In tutto {songs}.",
+  "@importTotal": {
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "importNotRead": "{count, plural, =1{Un file non è stato letto.} other{{count} file non sono stati letti.}}",
+  "@importNotRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importGoToSongbooks": "Vai ai libretti",
+  "importRetry": "Riprova",
+  "importFailedTitle": "Non riesco a leggerlo",
+  "importErrorUnsupported": "Questo tipo di file non è supportato.",
+  "importErrorNoText": "Nessun testo riconosciuto nel file.",
+  "importErrorTooLarge": "Il file è troppo grande per essere una condivisione.",
+  "importErrorUnknownPackage": "Il file non è una condivisione di Cantapp.",
+  "importErrorNewerVersion": "Condivisione creata con una versione più recente di Cantapp: aggiorna l''app.",
+  "importErrorDamaged": "Il file è danneggiato o è stato modificato.",
+  "importErrorEmptyPackage": "La condivisione non contiene brani.",
+  "importErrorUnreadable": "Il file potrebbe essere rovinato o protetto. Prova con un altro.",
+  "songsAdd": "Aggiungi un brano",
+  "editorWords": "Testo",
+  "editorChords": "Accordi",
+  "editorChordsHelp": "Tocca una parola per metterci un accordo.",
+  "editorNoWords": "Scrivi prima il testo, poi metti gli accordi.",
+  "editorOriginalShow": "Mostra l''originale",
+  "editorOriginalHide": "Nascondi l''originale",
+  "editorSongbook": "Libretto",
+  "editorChordOn": "Accordo su \"{word}\"",
+  "editorChordAlone": "Accordo",
+  "editorChordsUsed": "In questo brano",
+  "editorChordsAll": "Tutti",
+  "editorChordRemove": "Togli accordo",
+  "importWrite": "Scrivi o incolla un brano",
+  "importWriteMessage": "Senza file: solo il testo e gli accordi",
+  "receivedTitle": "Ricevuto",
+  "receivedAdd": "Aggiungi alla libreria",
+  "@editorChordOn": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "songVersions": "{count} versioni",
+  "@songVersions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetHideChords": "Nascondi accordi",
+  "editorCompleteChords": "Completa gli accordi",
+  "editorCheckChords": "Controlla gli accordi proposti: tocca quelli da cambiare, poi conferma.",
+  "editorAcceptChords": "{count, plural, one{Conferma 1 accordo} other{Conferma {count} accordi}}",
+  "@editorAcceptChords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editorDiscardChords": "Scarta gli accordi proposti",
+  "categories": "Categorie",
+  "categoriesAll": "Tutti i brani",
+  "categoriesEmptyTitle": "Nessuna categoria",
+  "categoriesEmptyMessage": "Le categorie arrivano dagli indici dei libretti. Puoi anche metterle tu, dal menu di un brano.",
+  "categoryNew": "Nuova categoria",
+  "categoryNewHint": "Ingresso, Natale, Matrimonio…",
+  "categoryRename": "Rinomina categoria",
+  "categoryDeleteMessage": "I brani restano nella libreria.",
+  "categoryEmptyTitle": "Nessun brano",
+  "categoryEmptyMessage": "In questa categoria non ci sono brani."
+}

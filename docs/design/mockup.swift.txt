@@ -1,0 +1,612 @@
+import SwiftUI
+
+// MARK: Fondamenta
+extension Color {
+    static let brand = Color(red: 0xF6/255, green: 0x7E/255, blue: 0)
+    static let ink = Color(red: 0.13, green: 0.08, blue: 0.03)
+    /// Arancio leggibile come testo: più scuro in chiaro, più chiaro in scuro.
+    static let brandText = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 1, green: 0.62, blue: 0.24, alpha: 1)
+        : UIColor(red: 0.70, green: 0.33, blue: 0, alpha: 1) })
+}
+struct Mark: View {
+    var color: Color = .brand
+    var body: some View {
+        Image(uiImage: UIImage(named: "mark.png")!).renderingMode(.template)
+            .resizable().scaledToFit().foregroundStyle(color)
+    }
+}
+/// La C del logo ridotta a un anello aperto verso destra.
+struct Ring: Shape {
+    var gap: Double = 32
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.addArc(center: .init(x: r.midX, y: r.midY), radius: min(r.width, r.height)/2,
+                 startAngle: .degrees(gap), endAngle: .degrees(360-gap), clockwise: false)
+        return p
+    }
+}
+struct Song: Identifiable { let id: Int; let title, book, key, verse: String }
+let songs = [
+    Song(id: 3, title: "Aria di casa", book: "Canzoni di casa", key: "Do", verse: "Una luce alla finestra"),
+    Song(id: 9, title: "Canzone del fiume", book: "Canti", key: "Mi-", verse: "Scende piano il fiume"),
+    Song(id: 14, title: "Luce del mattino", book: "Canti", key: "Re", verse: "Apri piano le finestre"),
+    Song(id: 18, title: "Passo dopo passo", book: "Sere d'estate", key: "Sol", verse: "La strada sa di pioggia"),
+    Song(id: 21, title: "Sera d'estate", book: "Sere d'estate", key: "La-", verse: "Resta ancora un'ora"),
+    Song(id: 27, title: "Terra lontana", book: "Coro del giovedì", key: "Fa", verse: "Porto con me la sera"),
+    Song(id: 32, title: "Vento di marzo", book: "Coro del giovedì", key: "Re-", verse: "Vento che non ha fretta"),
+    Song(id: 40, title: "Voci nel cortile", book: "Canzoni di casa", key: "La", verse: "Suona ancora, suona piano"),
+]
+typealias Seg = (c: String, t: String)
+let strofa: [[Seg]] = [
+    [("Mi-", "Scende piano il "), ("Sol", "fiume")],
+    [("Re", "porta via le "), ("Mi-", "voci")],
+    [("Do", "e la sera ac"), ("Sol", "cende")],
+    [("Re", "mille piccole "), ("Mi-", "luci")],
+]
+let ritornello: [[Seg]] = [
+    [("Do", "Canta, canta il "), ("Sol", "fiume")],
+    [("Re", "canta insieme a "), ("Mi-", "noi")],
+]
+struct Line: View {
+    let segs: [Seg]
+    var size: CGFloat = 20
+    var design: Font.Design = .default
+    var weight: Font.Weight = .regular
+    var chord: Color = .brandText
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            ForEach(segs.indices, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(segs[i].c).font(.system(size: size*0.74, weight: .semibold)).foregroundStyle(chord)
+                    Text(segs[i].t.replacingOccurrences(of: " ", with: "\u{00A0}"))
+                        .font(.system(size: size, weight: weight, design: design))
+                }.fixedSize()
+            }
+        }
+    }
+}
+struct Block: View {
+    let title: String; let lines: [[Seg]]
+    var size: CGFloat = 20; var design: Font.Design = .default
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            ForEach(lines.indices, id: \.self) { Line(segs: lines[$0], size: size, design: design) }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+struct Shell<C: View>: View {
+    @State var sel: Int; let first: (String, String); let content: () -> C
+    init(_ sel: Int, first: (String, String) = ("Brani", "music.note.list"), @ViewBuilder content: @escaping () -> C) { _sel = State(initialValue: sel); self.first = first; self.content = content }
+    var body: some View {
+        TabView(selection: $sel) {
+            Tab(first.0, systemImage: first.1, value: 0) { content() }
+            Tab("Libretti", systemImage: "books.vertical", value: 1) { content() }
+            Tab("Scalette", systemImage: "list.number", value: 2) { content() }
+            Tab("Cerca", systemImage: "magnifyingglass", value: 3, role: .search) { content() }
+        }.tint(.brandText)
+    }
+}
+struct SongBar: ToolbarContent {
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .bottomBar) {
+            Button("Abbassa", systemImage: "minus") {}
+            Text("Mi-").font(.body.weight(.semibold)).fixedSize().padding(.horizontal, 4)
+            Button("Alza", systemImage: "plus") {}
+        }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) { Button("Ti seguo", systemImage: "waveform") {} }
+        ToolbarItem(placement: .bottomBar) { Button("Scorri", systemImage: "play.fill") {} }
+    }
+}
+struct Wide: View {
+    let title: String; var icon: String? = nil
+    var body: some View {
+        Button {} label: {
+            HStack { if let icon { Image(systemName: icon) }; Text(title) }
+                .font(.headline).foregroundStyle(Color.ink).frame(maxWidth: .infinity).padding(.vertical, 8)
+        }.buttonStyle(.glassProminent).tint(.brand)
+    }
+}
+
+// MARK: A. Aprire
+struct A1: View { var body: some View { Shell(0) { NavigationStack {
+    List(songs) { s in
+        HStack(spacing: 14) {
+            Text("\(s.id)").font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(Color.brandText).frame(width: 32, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 2) { Text(s.title).font(.body.weight(.medium)); Text(s.book).font(.subheadline).foregroundStyle(.secondary) }
+            Spacer(); Text(s.key).foregroundStyle(.secondary)
+        }.padding(.vertical, 3)
+    }.listStyle(.plain).navigationTitle("Brani")
+    .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Ordina", systemImage: "line.3.horizontal.decrease") {} }
+        ToolbarItem(placement: .topBarTrailing) { Button("Importa", systemImage: "plus") {} } }
+} } } }
+
+struct Cover: View {
+    let bg: Color, fg: Color; let scale: CGFloat; let dx: CGFloat, dy: CGFloat; var rot: Double = 0
+    var body: some View {
+        bg.aspectRatio(0.78, contentMode: .fit)
+            .overlay { GeometryReader { g in
+                Mark(color: fg).frame(width: g.size.width*scale).rotationEffect(.degrees(rot))
+                    .position(x: g.size.width*(0.5+dx), y: g.size.height*(0.5+dy)) } }
+            .clipShape(.rect(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.black.opacity(0.06)))
+    }
+}
+struct A2: View { var body: some View { Shell(1) { NavigationStack { ScrollView {
+    LazyVGrid(columns: [.init(spacing: 18), .init()], spacing: 24) {
+        item("Canti", "42 brani", Cover(bg: .brand, fg: .white, scale: 1.25, dx: 0.2, dy: 0.2))
+        item("Sere d'estate", "18 brani", Cover(bg: .ink, fg: .brand, scale: 1.7, dx: -0.42, dy: 0.1))
+        item("Coro del giovedì", "36 brani", Cover(bg: Color(red: 1, green: 0.88, blue: 0.74), fg: .brand, scale: 2.6, dx: -0.62, dy: 0.62))
+        item("Canzoni di casa", "27 brani", Cover(bg: Color(uiColor: .secondarySystemBackground), fg: .ink, scale: 0.55, dx: 0, dy: 0))
+    }.padding(.horizontal, 20).padding(.top, 8)
+}.navigationTitle("Libretti").toolbar { Button("Importa", systemImage: "plus") {} } } } }
+    func item(_ t: String, _ n: String, _ c: Cover) -> some View {
+        VStack(alignment: .leading, spacing: 2) { c.padding(.bottom, 6); Text(t).font(.subheadline.weight(.semibold)).lineLimit(1); Text(n).font(.subheadline).foregroundStyle(.secondary) }
+    }
+}
+struct A3: View { var body: some View { Shell(0, first: ("Oggi", "music.note.house")) { NavigationStack { ScrollView { VStack(alignment: .leading, spacing: 28) {
+    ZStack(alignment: .bottomLeading) {
+        Color.brand
+        GeometryReader { g in Mark(color: .white.opacity(0.95)).frame(width: 185).position(x: g.size.width-78, y: 92) }
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Canzone del fiume").font(.title.bold()).frame(maxWidth: 220, alignment: .leading)
+            Text("Eri al ritornello").font(.body)
+            Button {} label: { Label("Riprendi", systemImage: "play.fill").font(.headline).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4) }
+                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(.ink).padding(.top, 10)
+        }.foregroundStyle(Color.ink).padding(20)
+    }.frame(height: 300).clipShape(.rect(cornerRadius: 28))
+    VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: 4) { Text("Suonati di recente").font(.title2.bold()); Image(systemName: "chevron.right").font(.headline).foregroundStyle(.secondary) }.padding(.bottom, 6)
+        ForEach(Array(songs[2...5])) { s in
+            HStack { VStack(alignment: .leading, spacing: 2) { Text(s.title); Text(s.book).font(.subheadline).foregroundStyle(.secondary) }; Spacer(); Text(s.key).foregroundStyle(.secondary) }.padding(.vertical, 10)
+            Divider()
+        }
+    }
+}.padding(.horizontal, 20) }.navigationTitle("Oggi") } } } }
+struct A4: View {
+    let keys = ["1","2","3","4","5","6","7","8","9","","0","⌫"]
+    var body: some View { NavigationStack { VStack(spacing: 0) {
+        Spacer()
+        Text("14").font(.system(size: 112, weight: .semibold)).monospacedDigit().foregroundStyle(Color.brand)
+        Text("Luce del mattino").font(.title2.bold())
+        Text("in Re").foregroundStyle(.secondary)
+        Spacer()
+        LazyVGrid(columns: Array(repeating: .init(.fixed(82), spacing: 24), count: 3), spacing: 14) {
+            ForEach(keys, id: \.self) { k in
+                if k.isEmpty { Color.clear.frame(width: 78, height: 78) }
+                else { Group { if k == "⌫" { Image(systemName: "delete.left").font(.title2) } else { Text(k).font(.system(size: 34)) } }
+                    .frame(width: 78, height: 78).background(k == "⌫" ? .clear : Color(uiColor: .secondarySystemBackground), in: .circle) }
+            }
+        }
+        Wide(title: "Apri").padding(.horizontal, 24).padding(.top, 24)
+    }.padding(.bottom, 8).navigationTitle("Canti").navigationBarTitleDisplayMode(.inline)
+     .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Libretti", systemImage: "books.vertical") {} }
+        ToolbarItem(placement: .topBarTrailing) { Button("Elenco", systemImage: "list.bullet") {} } } }.tint(.primary) }
+}
+struct A5: View {
+    @State var q = "sera"; @State var scope = 1
+    let hits = [("Canzone del fiume","e la ","sera"," accende"),("Terra lontana","Porto con me la ","sera",""),("Voci nel cortile","e viene ","sera"," piano"),("Sera d'estate","Resta ancora, ","sera"," mia"),("Aria di casa","ogni ","sera"," una canzone")]
+    var body: some View { Shell(3) { NavigationStack { List {
+        Picker("", selection: $scope) { Text("Titoli").tag(0); Text("Versi").tag(1); Text("Accordi").tag(2) }.pickerStyle(.segmented).listRowSeparator(.hidden)
+        ForEach(hits, id: \.0) { h in VStack(alignment: .leading, spacing: 4) {
+            Text("\(h.1)\(Text(h.2).foregroundStyle(Color.brandText).bold())\(h.3)").font(.title3)
+            Text(h.0).font(.subheadline).foregroundStyle(.secondary) }.padding(.vertical, 6) }
+    }.listStyle(.plain).navigationTitle("Cerca").searchable(text: $q, prompt: "Titolo, verso o accordo") } } }
+}
+
+// MARK: B. Leggere
+struct Reader<C: View>: View {
+    var title = ""; @ViewBuilder let content: () -> C
+    var body: some View { NavigationStack { ScrollView { content().padding(.horizontal, 22) }
+        .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Indietro", systemImage: "chevron.left") {} }
+            ToolbarItem(placement: .topBarTrailing) { Button("Altro", systemImage: "ellipsis") {} }; SongBar() } }.tint(.primary) }
+}
+struct B1: View { var body: some View { Reader { VStack(alignment: .leading, spacing: 26) {
+    VStack(alignment: .leading, spacing: 4) { Text("Canzone del fiume").font(.largeTitle.bold()); Text("Canti, n. 9").foregroundStyle(.secondary) }
+    Block(title: "Strofa", lines: strofa); Block(title: "Ritornello", lines: ritornello)
+}.padding(.top, 4) } } }
+struct B2: View {
+    let paper = Color(red: 0.985, green: 0.965, blue: 0.93)
+    var body: some View { ZStack { paper.ignoresSafeArea(); VStack(alignment: .leading, spacing: 0) {
+        Text("9").font(.system(size: 84, weight: .regular, design: .serif)).foregroundStyle(Color.brand)
+        Text("Canzone\ndel fiume").font(.system(size: 40, weight: .semibold, design: .serif)).padding(.bottom, 30)
+        VStack(alignment: .leading, spacing: 12) { ForEach(strofa.indices, id: \.self) { Line(segs: strofa[$0], size: 21, design: .serif) } }
+        VStack(alignment: .leading, spacing: 12) { ForEach(ritornello.indices, id: \.self) { Line(segs: ritornello[$0], size: 21, design: .serif, weight: .semibold) } }.padding(.top, 28).padding(.leading, 24)
+        Spacer()
+        HStack { Text("Canti"); Spacer(); Text("9 di 42").monospacedDigit() }.font(.footnote).foregroundStyle(.secondary)
+    }.padding(.horizontal, 32).padding(.top, 24).padding(.bottom, 10) } }
+}
+struct B3: View { var body: some View { Reader(title: "Canzone del fiume") { VStack(spacing: 14) {
+    card("Strofa 1", false) { Text("Scende piano il fiume").foregroundStyle(.secondary) }
+    card("Ritornello", true) { VStack(alignment: .leading, spacing: 10) { ForEach(ritornello.indices, id: \.self) { Line(segs: ritornello[$0], size: 22, weight: .medium, chord: .ink) } } }
+    card("Strofa 2", false) { VStack(alignment: .leading, spacing: 8) { ForEach(0..<4) { Line(segs: strofa[$0], size: 18) } } }
+    card("Ritornello", false) { Text("Canta, canta il fiume").foregroundStyle(.secondary) }
+}.padding(.top, 10) }.background(Color(uiColor: .systemGroupedBackground)) }
+    func card<C: View>(_ t: String, _ on: Bool, @ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 8) { Text(t).font(.headline); c() }
+            .foregroundStyle(on ? Color.ink : .primary).padding(18).frame(maxWidth: .infinity, alignment: .leading)
+            .background(on ? Color.brand : Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 24))
+    }
+}
+struct B4: View {
+    let rows = [("Strofa", ["Mi-","Sol","Re","Mi-"], "Scende piano il fiume, porta via le voci"), ("", ["Do","Sol","Re","Mi-"], "e la sera accende mille piccole luci"), ("Ritornello", ["Do","Sol","Re","Mi-"], "Canta, canta il fiume, canta insieme a noi")]
+    var body: some View { Reader(title: "Canzone del fiume") { VStack(alignment: .leading, spacing: 18) {
+        ForEach(rows.indices, id: \.self) { r in VStack(alignment: .leading, spacing: 8) {
+            if !rows[r].0.isEmpty { Text(rows[r].0).font(.title3.bold()) }
+            HStack(spacing: 8) { ForEach(0..<4) { c in let on = r == 1 && c == 0
+                Text(rows[r].1[c]).font(.title2.weight(.semibold)).foregroundStyle(on ? Color.ink : .primary).frame(maxWidth: .infinity).frame(height: 84)
+                    .background(on ? Color.brand : Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 16)) } }
+            Text(rows[r].2).font(.subheadline).foregroundStyle(.secondary)
+        } } }.padding(.top, 12) } }
+}
+struct Scan: View { var boxes = false
+    var body: some View { VStack(alignment: .leading, spacing: 7) {
+        Text("9. Canzone del fiume").font(.system(size: 19, weight: .bold, design: .serif)).padding(4).background(box(.brand)).padding(.bottom, 4)
+        ForEach(strofa.indices, id: \.self) { i in ln(strofa[i]) }
+        Spacer().frame(height: 6)
+        ForEach(ritornello.indices, id: \.self) { i in ln(ritornello[i]) }
+    }.foregroundStyle(Color(white: 0.15)).padding(26).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(red: 0.96, green: 0.945, blue: 0.91)) }
+    func box(_ c: Color) -> some View { RoundedRectangle(cornerRadius: 6).fill(c.opacity(boxes ? 0.45 : 0)) }
+    func ln(_ s: [Seg]) -> some View { HStack(alignment: .bottom, spacing: 0) { ForEach(s.indices, id: \.self) { i in VStack(alignment: .leading, spacing: 0) {
+        Text(s[i].c).font(.system(size: 12, weight: .bold, design: .serif)).padding(.horizontal, 3).background(box(.brand))
+        Text(s[i].t.replacingOccurrences(of: " ", with: "\u{00A0}")).font(.system(size: 16, design: .serif)).padding(.leading, i == 0 ? 3 : 0) } } } }
+}
+struct B5: View { @State var m = 1
+    var body: some View { NavigationStack { VStack(spacing: 0) {
+        Scan().frame(height: 330, alignment: .top).clipped()
+        ScrollView { VStack(alignment: .leading, spacing: 18) { Block(title: "Strofa", lines: strofa); Block(title: "Ritornello", lines: ritornello) }.padding(22) }
+            .background(Color(uiColor: .systemBackground))
+            .overlay(alignment: .top) { Capsule().fill(.tertiary).frame(width: 36, height: 5).padding(.top, 7) }
+    }.toolbar { ToolbarItem(placement: .topBarLeading) { Button("Indietro", systemImage: "chevron.left") {} }
+        ToolbarItem(placement: .principal) { Picker("", selection: $m) { Text("Pagina").tag(0); Text("Insieme").tag(1); Text("Testo").tag(2) }.pickerStyle(.segmented).frame(width: 230) }
+        SongBar() }.navigationBarTitleDisplayMode(.inline) }.tint(.primary) }
+}
+
+// MARK: C. Dal vivo
+struct Close: View { var icon = "xmark"; var body: some View { Button {} label: { Image(systemName: icon).font(.body.weight(.semibold)).frame(width: 30, height: 30) }.buttonStyle(.glass).buttonBorderShape(.circle) } }
+struct C1: View {
+    let l = ["Scende piano il fiume","porta via le voci","e la sera accende","mille piccole luci","Canta, canta il fiume","canta insieme a noi"]
+    var body: some View { ZStack { Color.brand.ignoresSafeArea(); VStack(alignment: .leading, spacing: 0) {
+        HStack { Close(); Spacer(); Text("Canzone del fiume").font(.headline); Spacer(); Close(icon: "ellipsis") }.padding(.bottom, 28)
+        VStack(alignment: .leading, spacing: 22) { ForEach(l.indices, id: \.self) { Text(l[$0]).font(.system(size: 35, weight: .bold)).opacity($0 == 1 ? 1 : 0.42) } }
+        Spacer()
+        HStack { Spacer(); Image(systemName: "backward.fill"); Spacer(); Image(systemName: "pause.fill").font(.system(size: 44)); Spacer(); Image(systemName: "forward.fill"); Spacer() }.font(.title)
+    }.foregroundStyle(Color.ink).padding(.horizontal, 22).padding(.vertical, 8) }.tint(.ink) }
+}
+struct C2: View { var body: some View { ZStack { Color(uiColor: .systemBackground).ignoresSafeArea(); VStack(alignment: .leading) {
+    HStack { Close(); Spacer(); Text("2 di 6").monospacedDigit().foregroundStyle(.secondary) }
+    Spacer()
+    Text("Re").font(.system(size: 116, weight: .bold)).foregroundStyle(Color.brand)
+    Text("porta via\nle voci").font(.system(size: 52, weight: .bold)).lineSpacing(-2)
+    Spacer()
+    Divider()
+    HStack(alignment: .firstTextBaseline) { VStack(alignment: .leading, spacing: 4) { Text("Poi").foregroundStyle(.secondary); Text("e la sera accende").font(.title2.weight(.medium)) }; Spacer(); Text("Do").font(.title.bold()).foregroundStyle(Color.brandText) }.padding(.top, 14)
+}.padding(.horizontal, 26).padding(.vertical, 8) }.tint(.primary) } }
+struct C3: View { var body: some View { ZStack { Color.black.ignoresSafeArea(); VStack(alignment: .leading, spacing: 18) {
+    HStack { Text("Canzone del fiume").font(.title3.weight(.semibold)); Spacer(); Text("Mi-").font(.title3.bold()).foregroundStyle(Color.brandText) }.padding(.bottom, 6)
+    ForEach(strofa.indices, id: \.self) { Line(segs: strofa[$0], size: 31, weight: .medium) }
+    Spacer().frame(height: 2)
+    ForEach(ritornello.indices, id: \.self) { Line(segs: ritornello[$0], size: 31, weight: .bold) }
+    Spacer()
+    HStack { VStack(alignment: .leading) { Text("Dopo").font(.subheadline).foregroundStyle(.secondary); Text("Sera d'estate").font(.headline) }; Spacer(); Text("La-").foregroundStyle(.secondary); Image(systemName: "chevron.right").foregroundStyle(.secondary) }
+        .padding(.horizontal, 20).padding(.vertical, 12).glassEffect(.regular, in: .capsule)
+}.padding(.horizontal, 24).padding(.vertical, 10) }.preferredColorScheme(.dark) } }
+struct C4: View { var body: some View { ZStack { Color(uiColor: .systemBackground).ignoresSafeArea(); VStack(spacing: 0) {
+    HStack { Close(); Spacer() }
+    VStack(spacing: 14) { Text("Scende piano il fiume").font(.title3).foregroundStyle(.tertiary); Text("porta via le voci").font(.system(size: 38, weight: .bold)); Text("e la sera accende").font(.title3).foregroundStyle(.secondary) }.padding(.top, 54)
+    Spacer()
+    ZStack { ForEach(0..<4) { i in Circle().trim(from: 0, to: 0.13).rotation(.degrees(-23.4)).stroke(Color.brand.opacity(0.85-Double(i)*0.22), style: .init(lineWidth: 9, lineCap: .round)).frame(width: 210+CGFloat(i)*52, height: 210+CGFloat(i)*52) }
+        Mark().frame(width: 170) }.frame(height: 230).offset(x: -36)
+    Spacer()
+    Text("Ti ascolto").font(.headline); Text("Canta: il testo ti viene dietro").foregroundStyle(.secondary).padding(.bottom, 22)
+    Button {} label: { Text("Ferma").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.buttonStyle(.glass)
+}.padding(.horizontal, 24).padding(.vertical, 8) }.tint(.primary) } }
+struct C5old: View {
+    let s = [("Aria di casa","Do"),("Luce del mattino","Re"),("Canzone del fiume","Mi-"),("Sera d'estate","La-"),("Vento di marzo","Re-"),("Voci nel cortile","La")]
+    var body: some View { NavigationStack { List { ForEach(s.indices, id: \.self) { i in HStack(spacing: 16) {
+        ZStack { if i < 2 { Image(systemName: "checkmark").foregroundStyle(.secondary) } else { Text("\(i+1)").font(.headline).monospacedDigit().foregroundStyle(i == 2 ? Color.ink : .primary) } }.frame(width: 34, height: 34).background(i == 2 ? Color.brand : .clear, in: .circle)
+        Text(s[i].0).font(i == 2 ? .title3.bold() : .body).foregroundStyle(i < 2 ? .secondary : .primary); Spacer(); Text(s[i].1).foregroundStyle(.secondary)
+        }.padding(.vertical, 6) } }.listStyle(.insetGrouped).navigationTitle("Sabato in terrazza")
+        .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Indietro", systemImage: "chevron.left") {} }; ToolbarItem(placement: .topBarTrailing) { Button("Modifica") {} } }
+        .safeAreaInset(edge: .bottom) { Wide(title: "Continua dal 3", icon: "play.fill").padding(.horizontal, 24).padding(.bottom, 8) } }.tint(.primary) }
+}
+
+// MARK: D. Strumenti
+struct D1: View { var body: some View { ZStack { Color.black.ignoresSafeArea(); VStack {
+    HStack { Close(); Spacer(); Text("Accordatore").font(.headline); Spacer(); Close(icon: "slider.horizontal.3") }
+    Spacer()
+    ZStack { Ring(gap: 26).stroke(Color.brand, style: .init(lineWidth: 44, lineCap: .round)).frame(width: 250, height: 250)
+        Capsule().fill(.white).frame(width: 74, height: 7).offset(x: 122).rotationEffect(.degrees(5))
+        VStack(spacing: 0) { Text("La").font(.system(size: 84, weight: .bold)); Text("quasi, tira un po'").foregroundStyle(.secondary) } }
+    Spacer()
+    HStack { ForEach(["Mi","La","Re","Sol","Si","Mi"].indices, id: \.self) { i in Text(["Mi","La","Re","Sol","Si","Mi"][i]).font(.headline).foregroundStyle(i == 1 ? Color.ink : .primary).frame(maxWidth: .infinity).frame(height: 52).background(i == 1 ? Color.brand : Color(white: 0.14), in: .circle) } }
+    Text("Accordatura standard").font(.subheadline).foregroundStyle(.secondary).padding(.top, 12)
+}.padding(.horizontal, 22).padding(.vertical, 8) }.preferredColorScheme(.dark).tint(.primary) } }
+struct D2: View { var body: some View { NavigationStack { VStack {
+    Spacer()
+    ZStack { ForEach(0..<4) { i in Circle().trim(from: 0.03, to: 0.22).rotation(.degrees(Double(i)*90-90)).stroke(i == 0 ? Color.brand : Color(uiColor: .systemGray5), style: .init(lineWidth: 26, lineCap: .round)) }
+        VStack(spacing: -4) { Text("92").font(.system(size: 104, weight: .bold)).monospacedDigit(); Text("battiti al minuto").foregroundStyle(.secondary) } }.frame(width: 290, height: 290)
+    Spacer()
+    HStack(spacing: 20) { Button {} label: { Image(systemName: "minus").font(.title2).frame(width: 44, height: 44) }.buttonStyle(.glass).buttonBorderShape(.circle)
+        Button {} label: { Text("Batti il tempo").font(.headline).padding(.vertical, 11).padding(.horizontal, 10) }.buttonStyle(.glass)
+        Button {} label: { Image(systemName: "plus").font(.title2).frame(width: 44, height: 44) }.buttonStyle(.glass).buttonBorderShape(.circle) }.padding(.bottom, 26)
+    Wide(title: "Avvia", icon: "play.fill")
+}.padding(.horizontal, 24).padding(.bottom, 8).navigationTitle("Metronomo").navigationBarTitleDisplayMode(.inline)
+    .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Chiudi", systemImage: "xmark") {} }; ToolbarItem(placement: .topBarTrailing) { Button("4/4") {} } } }.tint(.primary) } }
+struct D3: View { @State var on = true; @State var capo = 2; @State var size = 0.45; @State var it = true; @State var step = 0
+    var body: some View { B1().sheet(isPresented: $on) { NavigationStack { Form {
+        Section { Stepper(value: $step) { HStack { Text("Tonalità"); Spacer(); Text("Mi-").font(.title3.bold()).foregroundStyle(Color.brandText) } }
+            Stepper(value: $capo) { HStack { Text("Capotasto"); Spacer(); Text("\(capo)").font(.title3.bold()).monospacedDigit() } } }
+        Section { HStack(spacing: 14) { Image(systemName: "textformat.size.smaller"); Slider(value: $size).tint(.brand); Image(systemName: "textformat.size.larger") }
+            Toggle("Nomi italiani", isOn: $it).tint(.brand) }
+    }.navigationTitle("Suona a modo tuo").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fine", systemImage: "checkmark") {} } } }
+        .presentationBackground(Color(uiColor: .systemGroupedBackground)).presentationDetents([.medium]).presentationBackgroundInteraction(.enabled) } }
+}
+struct Diagram: View { let f: [Int]
+    var body: some View { Canvas { x, s in
+        let l: CGFloat = 10, t: CGFloat = 20, w = s.width-20, h = s.height-30, dx = w/5, dy = h/4
+        for i in 0..<6 { var p = Path(); p.move(to: .init(x: l+CGFloat(i)*dx, y: t)); p.addLine(to: .init(x: l+CGFloat(i)*dx, y: t+h)); x.stroke(p, with: .color(.secondary.opacity(0.6)), lineWidth: 1) }
+        for i in 0..<5 { var p = Path(); p.move(to: .init(x: l, y: t+CGFloat(i)*dy)); p.addLine(to: .init(x: l+w, y: t+CGFloat(i)*dy)); x.stroke(p, with: .color(i == 0 ? .primary : .secondary.opacity(0.6)), style: .init(lineWidth: i == 0 ? 4 : 1, lineCap: .round)) }
+        for i in 0..<6 { let c = l+CGFloat(i)*dx
+            if f[i] > 0 { let y = t+(CGFloat(f[i])-0.5)*dy; x.fill(Path(ellipseIn: .init(x: c-9, y: y-9, width: 18, height: 18)), with: .color(.brand)) }
+            else { x.draw(Text(f[i] == 0 ? "○" : "×").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary), at: .init(x: c, y: 8)) } }
+    } }
+}
+struct D4: View { let c: [(String,[Int])] = [("Mi-",[0,2,2,0,0,0]),("Sol",[3,2,0,0,0,3]),("Re",[-1,-1,0,2,3,2]),("Do",[-1,3,2,0,1,0])]
+    var body: some View { NavigationStack { ScrollView { LazyVGrid(columns: [.init(spacing: 14), .init()], spacing: 14) { ForEach(c, id: \.0) { a in
+        VStack(alignment: .leading, spacing: 10) { HStack { Text(a.0).font(.title2.bold()); Spacer(); Image(systemName: "speaker.wave.2.fill").foregroundStyle(.secondary) }; Diagram(f: a.1).frame(height: 160) }
+            .padding(16).background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 24)) } }.padding(.horizontal, 20).padding(.top, 6)
+        Text("Tocca un accordo per sentirlo. Tienilo premuto per altre posizioni.").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 32).padding(.top, 8).multilineTextAlignment(.center)
+    }.background(Color(uiColor: .systemGroupedBackground)).navigationTitle("Accordi").navigationSubtitle("Canzone del fiume")
+        .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Indietro", systemImage: "chevron.left") {} }; ToolbarItem(placement: .topBarTrailing) { Button("Strumento", systemImage: "guitars") {} } } }.tint(.primary) }
+}
+struct D5: View { @State var on = true; @State var t = "Canzone del fiume"
+    var body: some View { ZStack(alignment: .top) { Color(white: 0.12).ignoresSafeArea(); Scan(boxes: true).clipShape(.rect(cornerRadius: 6)).padding(.horizontal, 26).padding(.top, 14) }
+        .sheet(isPresented: $on) { NavigationStack { Form {
+            LabeledContent("Titolo") { Text(t) }; LabeledContent("Numero") { Text("9") }; LabeledContent("Tonalità") { Text("Mi-") }
+            LabeledContent("Accordi") { Text("Mi-, Sol, Re, Do") }
+        }.navigationTitle("Controlla il brano").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Scarta", systemImage: "xmark") {} } }
+            .safeAreaInset(edge: .bottom) { Wide(title: "Aggiungi al libretto").padding(.horizontal, 24) } }
+            .tint(.primary).presentationBackground(Color.page).presentationDetents([.fraction(0.52)]).presentationBackgroundInteraction(.enabled) } }
+}
+
+
+// MARK: Design unico
+func dyn(_ l: UInt32, _ d: UInt32) -> Color { Color(UIColor { t in let v = t.userInterfaceStyle == .dark ? d : l
+    return UIColor(red: CGFloat(v>>16&255)/255, green: CGFloat(v>>8&255)/255, blue: CGFloat(v&255)/255, alpha: 1) }) }
+extension Color {
+    static let page = dyn(0xFBF8F3, 0x120E0A)
+    static let card = dyn(0xFFFFFF, 0x211B15)
+    static let tag = dyn(0xF0E5D6, 0x3A2E22)
+    static let tagInk = dyn(0x5A3A17, 0xF3D9B8)
+}
+struct Tag: View { let c: String; var size: CGFloat = 13; var on = false
+    var body: some View { Text(c).font(.system(size: size, weight: .semibold)).foregroundStyle(on ? Color.ink : .tagInk)
+        .padding(.horizontal, size*0.5).padding(.vertical, size*0.17).background(on ? Color.brand : .tag, in: .rect(cornerRadius: size*0.5)) } }
+struct TLine: View { let segs: [Seg]; var size: CGFloat = 19; var weight: Font.Weight = .regular; var on = false
+    var body: some View { HStack(alignment: .bottom, spacing: 0) { ForEach(segs.indices, id: \.self) { i in VStack(alignment: .leading, spacing: size*0.16) {
+        Tag(c: segs[i].c, size: max(13, size*0.56), on: on)
+        Text(segs[i].t.replacingOccurrences(of: " ", with: "\u{00A0}")).font(.system(size: size, weight: weight)) }.fixedSize() } } } }
+struct Thumb: View { let i: Int
+    var body: some View { let v = [(Color.brand, Color.white), (.ink, .brand), (Color(red: 1, green: 0.86, blue: 0.70), .brand), (.tag, .tagInk)][i % 4]
+        v.0.frame(width: 48, height: 48).overlay { Mark(color: v.1).frame(width: 62).offset(x: 13, y: 12) }.clipShape(.rect(cornerRadius: 11)) } }
+struct Row: View { let s: Song; var n = false; let i: Int
+    var body: some View { HStack(spacing: 14) {
+        if n { Text("\(s.id)").font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(Color.brandText).frame(width: 28, alignment: .leading) } else { Thumb(i: i) }
+        VStack(alignment: .leading, spacing: 2) { Text(s.title).font(.body.weight(.medium)); Text(n ? s.verse : s.book).font(.subheadline).foregroundStyle(.secondary) }
+        Spacer(); if !s.key.isEmpty { Tag(c: s.key) } } } }
+struct N1: View { var body: some View { Shell(0, first: ("Oggi", "music.note.house")) { NavigationStack { ScrollView { VStack(alignment: .leading, spacing: 26) {
+    ZStack(alignment: .bottomLeading) { Color.brand
+        GeometryReader { g in Mark(color: .white).frame(width: 165).position(x: g.size.width-88, y: 92) }
+        VStack(alignment: .leading, spacing: 4) { Text("Canzone\ndel fiume").font(.title.bold()); Text("Eri al ritornello")
+            Button {} label: { Label("Riprendi", systemImage: "play.fill").font(.headline).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4) }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(.ink).padding(.top, 10)
+        }.foregroundStyle(Color.ink).padding(20) }.frame(height: 272).clipShape(.rect(cornerRadius: 28))
+    VStack(alignment: .leading, spacing: 14) { Text("Suonati di recente").font(.title2.bold()); ForEach(Array([2,3,4,5].enumerated()), id: \.1) { a, b in Row(s: songs[b], i: a+1) } }
+}.padding(.horizontal, 20) }.background(Color.page).navigationTitle("Oggi").toolbar { Button("Importa", systemImage: "plus") {} } } } } }
+struct N2: View { var body: some View { Shell(1, first: ("Oggi", "music.note.house")) { NavigationStack { ScrollView { LazyVGrid(columns: [.init(spacing: 18), .init()], spacing: 24) {
+    A2().item("Canti", "42 brani", Cover(bg: .brand, fg: .white, scale: 1.25, dx: 0.2, dy: 0.2))
+    A2().item("Sere d'estate", "18 brani", Cover(bg: .ink, fg: .brand, scale: 1.7, dx: -0.42, dy: 0.1))
+    A2().item("Coro del giovedì", "36 brani", Cover(bg: Color(red: 1, green: 0.86, blue: 0.70), fg: .brand, scale: 1.5, dx: -0.3, dy: 0.34))
+    A2().item("Canzoni di casa", "27 brani", Cover(bg: .tag, fg: .tagInk, scale: 0.55, dx: 0, dy: 0))
+}.padding(.horizontal, 20).padding(.top, 8) }.background(Color.page).navigationTitle("Libretti").toolbar { Button("Importa", systemImage: "plus") {} } } } } }
+struct N3: View { let l = [songs[1], songs[2]] + [Song(id: 15, title: "Mani in tasca", book: "", key: "", verse: "Cammino senza fretta"), Song(id: 17, title: "Neve leggera", book: "", key: "Do", verse: "Cade piano sui tetti"), Song(id: 22, title: "Ponte vecchio", book: "", key: "", verse: "Ci vediamo a metà"), Song(id: 26, title: "Quattro strade", book: "", key: "Re", verse: "Una porta verso il mare"), Song(id: 31, title: "Ritorno", book: "", key: "", verse: "Ho lasciato la luce")]
+    var body: some View { NavigationStack { List { ForEach(l) { Row(s: $0, n: true, i: 0).padding(.vertical, 4).listRowBackground(Color.clear) } }.listStyle(.plain).scrollContentBackground(.hidden).background(Color.page)
+        .navigationTitle("Canti").toolbar { ToolbarItem(placement: .topBarLeading) { Button("Indietro", systemImage: "chevron.left") {} }; ToolbarItem(placement: .topBarTrailing) { Button("Altro", systemImage: "ellipsis") {} }
+            ToolbarItem(placement: .bottomBar) { Button("Numero", systemImage: "number") {} }; ToolbarSpacer(.flexible, placement: .bottomBar); ToolbarItem(placement: .bottomBar) { Button("Cerca", systemImage: "magnifyingglass") {} } } }.tint(.primary) } }
+let forme: [(String,[Int])] = [("Mi-",[0,2,2,0,0,0]),("Sol",[3,2,0,0,0,3]),("Re",[-1,-1,0,2,3,2]),("Do",[-1,3,2,0,1,0])]
+struct Mini: View { let f: [Int]
+    var body: some View { Canvas { x, s in let l: CGFloat = 5, w = s.width-10, h = s.height-9, dx = w/5, dy = h/4
+        for i in 0..<6 { var p = Path(); p.move(to: .init(x: l+CGFloat(i)*dx, y: 4)); p.addLine(to: .init(x: l+CGFloat(i)*dx, y: 4+h)); x.stroke(p, with: .color(.primary.opacity(0.3)), lineWidth: 1) }
+        for i in 0..<5 { var p = Path(); p.move(to: .init(x: l, y: 4+CGFloat(i)*dy)); p.addLine(to: .init(x: l+w, y: 4+CGFloat(i)*dy)); x.stroke(p, with: .color(.primary.opacity(i == 0 ? 0.9 : 0.3)), lineWidth: i == 0 ? 3 : 1) }
+        for i in 0..<6 where f[i] > 0 { x.fill(Path(ellipseIn: .init(x: l+CGFloat(i)*dx-4.5, y: 4+(CGFloat(f[i])-0.5)*dy-4.5, width: 9, height: 9)), with: .color(.primary)) } } } }
+struct N4: View { var body: some View { NavigationStack { ScrollView { VStack(alignment: .leading, spacing: 20) {
+    VStack(alignment: .leading, spacing: 3) { Text("Canzone del fiume").font(.largeTitle.bold()); Text("Canti, n. 9").foregroundStyle(.secondary) }
+    HStack(spacing: 0) { ForEach(forme, id: \.0) { f in VStack(spacing: 6) { Text(f.0).font(.subheadline.weight(.semibold)); Mini(f: f.1).frame(width: 60, height: 62) }.frame(maxWidth: .infinity) } }.padding(.vertical, 14).background(Color.card, in: .rect(cornerRadius: 22))
+    sec("Strofa", strofa); sec("Ritornello", ritornello)
+}.padding(.horizontal, 20).padding(.bottom, 20) }.background(Color.page)
+    .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Indietro", systemImage: "chevron.left") {} }; ToolbarItem(placement: .topBarTrailing) { Button("Altro", systemImage: "ellipsis") {} }
+        ToolbarItem(placement: .bottomBar) { Button("Tonalità") {} }; ToolbarItem(placement: .bottomBar) { Button("Testo", systemImage: "textformat.size") {} }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) { Button {} label: { Image(uiImage: UIImage(systemName: "play.fill")!.withTintColor(UIColor(Color.ink), renderingMode: .alwaysOriginal)).accessibilityLabel("Suona") }.buttonStyle(.glassProminent).tint(.brand) } } }.tint(.primary) }
+    func sec(_ t: String, _ l: [[Seg]]) -> some View { VStack(alignment: .leading, spacing: 11) { Text(t).font(.headline).foregroundStyle(.secondary); ForEach(l.indices, id: \.self) { TLine(segs: l[$0]) } } } }
+struct N5: View { @State var on = true
+    var body: some View { N4().sheet(isPresented: $on) { NavigationStack { VStack(spacing: 14) {
+        Diagram(f: forme[0].1).frame(width: 190, height: 200)
+        HStack(spacing: 7) { ForEach(0..<4) { Circle().fill($0 == 0 ? Color.primary : Color.primary.opacity(0.2)).frame(width: 7, height: 7) } }
+        Button {} label: { Label("Ascolta", systemImage: "speaker.wave.2.fill").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.buttonStyle(.glass).padding(.horizontal, 24)
+    }.navigationTitle("Mi minore").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") {} } } }.tint(.primary)
+        .presentationBackground(Color.card).presentationDetents([.medium]).presentationBackgroundInteraction(.enabled) } } }
+struct Live: View { let all = strofa + ritornello + [[("Mi-","Resta ancora un "), ("Sol","poco")]]
+    var body: some View { ZStack { Color.page.ignoresSafeArea(); VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: 8) { Close(); Spacer(minLength: 4)
+            ForEach(["Strofa","Ritornello","Strofa 2"], id: \.self) { t in Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(t == "Strofa" ? Color.page : .secondary).padding(.horizontal, 12).padding(.vertical, 8).background(t == "Strofa" ? Color.primary : .clear, in: .capsule) } }.padding(.bottom, 20)
+        VStack(alignment: .leading, spacing: 17) { ForEach(all.indices, id: \.self) { i in TLine(segs: all[i], size: 32, weight: .bold, on: i == 1).opacity(i == 1 ? 1 : i == 0 ? 0.28 : 0.55) } }
+        Spacer(minLength: 0) }.padding(.horizontal, 20).padding(.top, 6) }
+        .overlay(alignment: .bottom) { LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: .center).frame(height: 170).ignoresSafeArea().allowsHitTesting(false) }
+        .overlay(alignment: .bottom) { HStack { Label { Text("Ti seguo").font(.headline) } icon: { Image(systemName: "waveform").foregroundStyle(Color.brandText).font(.title3) }
+            Spacer(); Image(systemName: "pause.fill").font(.title3) }.padding(.horizontal, 24).frame(height: 58).glassEffect(.regular, in: .capsule).padding(.horizontal, 20).padding(.bottom, 4) }.tint(.primary) } }
+struct N6: View { var body: some View { Live().preferredColorScheme(.light) } }
+struct N7: View { var body: some View { Live().preferredColorScheme(.dark) } }
+struct N8: View { @State var on = true; @State var capo = 2; @State var size = 0.45; @State var it = true; @State var step = 0
+    var body: some View { N4().sheet(isPresented: $on) { NavigationStack { Form { Section { Stepper(value: $step) { LabeledContent("Tonalità") { Tag(c: "Mi-", size: 16) } }; Stepper(value: $capo) { LabeledContent("Capotasto") { Tag(c: "\(capo)", size: 16) } } }.listRowBackground(Color.card)
+        Section { HStack(spacing: 14) { Image(systemName: "textformat.size.smaller"); Slider(value: $size).tint(.brand); Image(systemName: "textformat.size.larger") }; Toggle("Mostra accordi", isOn: $it).tint(.brand); Toggle("Nomi italiani", isOn: $it).tint(.brand) }.listRowBackground(Color.card)
+    }.listSectionSpacing(14).contentMargins(.top, 4, for: .scrollContent).scrollContentBackground(.hidden).navigationTitle("Tonalità e testo").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fine", systemImage: "checkmark") {} } } }.tint(.primary)
+        .presentationBackground(Color.page).presentationDetents([.medium]).presentationBackgroundInteraction(.enabled) } } }
+struct N9: View { let s = [("Aria di casa","Do"),("Luce del mattino","Re"),("Canzone del fiume","Mi-"),("Sera d'estate","La-"),("Vento di marzo","Re-"),("Voci nel cortile","La")]
+    var body: some View { NavigationStack { List { ForEach(s.indices, id: \.self) { i in HStack(spacing: 14) {
+        ZStack { if i < 2 { Image(systemName: "checkmark").foregroundStyle(.secondary) } else { Text("\(i+1)").font(.headline).monospacedDigit().foregroundStyle(i == 2 ? Color.ink : .primary) } }.frame(width: 34, height: 34).background(i == 2 ? Color.brand : .clear, in: .circle)
+        Text(s[i].0).font(i == 2 ? .title3.bold() : .body).foregroundStyle(i < 2 ? .secondary : .primary); Spacer(); Tag(c: s[i].1) }.padding(.vertical, 6).listRowBackground(Color.card) } }.scrollContentBackground(.hidden).background(Color.page).navigationTitle("Sabato in terrazza")
+        .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Indietro", systemImage: "chevron.left") {} }; ToolbarItem(placement: .topBarTrailing) { Button("Modifica") {} } }
+        .safeAreaInset(edge: .bottom) { Wide(title: "Continua dal 3", icon: "play.fill").padding(.horizontal, 24).padding(.bottom, 8) } }.tint(.primary) } }
+@main struct Mock: App { var body: some Scene { WindowGroup { v } }
+    var v: AnyView { switch ProcessInfo.processInfo.environment["SCREEN"] ?? "N1" { case "M1": AnyView(LibM(k: 1)); case "M2": AnyView(LibM(k: 2)); case "M3": AnyView(LibM(k: 3)); case "M4": AnyView(OggiM()); case "V1": AnyView(Lib(k: 1)); case "V2": AnyView(Lib(k: 2)); case "V3": AnyView(Lib(k: 3)); case "V4": AnyView(Lib(k: 4)); case "S1": AnyView(Solo()); case "S2": AnyView(SoloLive()); case "N1": AnyView(OggiM()); case "N2": AnyView(LibM(k: 2)); case "N3": AnyView(N3()); case "N4": AnyView(N4()); case "N5": AnyView(N5()); case "N6": AnyView(N6()); case "N7": AnyView(N7()); case "N8": AnyView(N8()); case "N9": AnyView(N9()); default: AnyView(D5()) } } }
+
+
+// MARK: Proposte di copertina
+struct Book { let title: String, n: Int, bg: Color, fg: Color, forma: [Int], chord: String }
+let peach = Color(red: 1, green: 0.86, blue: 0.70)
+let libri = [
+    Book(title: "Canti", n: 42, bg: .brand, fg: .ink, forma: [3,2,0,0,0,3], chord: "Sol"),
+    Book(title: "Sere d'estate", n: 18, bg: Color(red: 0.24, green: 0.15, blue: 0.08), fg: peach, forma: [-1,0,2,2,1,0], chord: "La-"),
+    Book(title: "Coro del giovedì", n: 36, bg: peach, fg: .ink, forma: [-1,3,2,0,1,0], chord: "Do"),
+    Book(title: "Canzoni di casa", n: 27, bg: .tag, fg: .tagInk, forma: [-1,-1,0,2,3,2], chord: "Re"),
+]
+struct Frame<C: View>: View { let bg: Color; var r: CGFloat = 12; @ViewBuilder let c: C
+    var body: some View { bg.aspectRatio(0.75, contentMode: .fit).overlay { c }.clipShape(.rect(cornerRadius: r))
+        .overlay(RoundedRectangle(cornerRadius: r).strokeBorder(.black.opacity(0.07))).shadow(color: .black.opacity(0.10), radius: 7, y: 4) } }
+/// Il titolo è la copertina.
+struct CTitle: View { let b: Book
+    var body: some View { Frame(bg: b.bg) { VStack(alignment: .leading) {
+        Text(b.title.replacingOccurrences(of: " per ", with: " per\n").replacingOccurrences(of: " del ", with: " del\n").replacingOccurrences(of: " di ", with: " di\n").replacingOccurrences(of: " d'", with: "\nd'"))
+            .font(.system(size: 27, weight: .bold)).tracking(-0.5).minimumScaleFactor(0.7)
+        Spacer(); Text("\(b.n) brani").font(.subheadline.weight(.medium)) }
+        .foregroundStyle(b.fg).frame(maxWidth: .infinity, alignment: .leading).padding(16) } } }
+/// La prima pagina vera del documento importato.
+struct CPage: View { let i: Int
+    let versi = [("Mi-","Sol","Scende piano il fiume"),("Re","Mi-","porta via le voci"),("Do","Sol","e la sera accende"),("Re","Mi-","mille piccole luci")]
+    var body: some View { switch i {
+    case 0: Frame(bg: Color(red: 0.97, green: 0.94, blue: 0.87), r: 6) { VStack(spacing: 10) {
+        Text("Canti per\nchitarra").font(.system(size: 25, design: .serif)).multilineTextAlignment(.center)
+        Rectangle().frame(width: 34, height: 1); Text("testi e accordi").font(.system(size: 12, design: .serif)) }
+        .foregroundStyle(Color.ink).frame(maxWidth: .infinity, maxHeight: .infinity).overlay(Rectangle().strokeBorder(Color.ink.opacity(0.6), lineWidth: 1)).padding(13) }
+    case 1: Frame(bg: .white, r: 6) { VStack(alignment: .leading, spacing: 7) {
+        Text("1. Canzone del fiume").font(.system(size: 12, weight: .bold)).padding(.bottom, 3)
+        ForEach(0..<6) { j in let v = versi[j % 4]; VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 34) { Text(v.0); Text(v.1) }.font(.system(size: 8, weight: .bold)); Text(v.2).font(.system(size: 10)) } } }
+        .foregroundStyle(Color.ink).padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
+    case 2: Frame(bg: Color(red: 0.95, green: 0.94, blue: 0.92), r: 6) { VStack(alignment: .leading, spacing: 9) {
+        Text("CORO DEL GIOVEDÌ").font(.system(size: 13, weight: .bold, design: .monospaced)); Text("Indice").font(.system(size: 11, design: .monospaced))
+        ForEach(["Terra lontana","Vento di marzo","Neve leggera","Ponte vecchio","Ritorno","Quattro strade","Mani in tasca"].indices, id: \.self) { j in
+            HStack { Text(["Terra lontana","Vento di marzo","Neve leggera","Ponte vecchio","Ritorno","Quattro strade","Mani in tasca"][j]); Spacer(); Text("\(j*2+3)") }.font(.system(size: 9.5, design: .monospaced)) } }
+        .foregroundStyle(Color.ink).padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
+    default: CTitle(b: libri[3]) } } }
+/// Quaderno: dorso in tela ed etichetta di carta.
+struct CNote: View { let b: Book
+    var body: some View { Frame(bg: b.bg, r: 9) { ZStack(alignment: .topLeading) {
+        HStack(spacing: 0) { Color.black.opacity(0.16).frame(width: 20); Color.black.opacity(0.10).frame(width: 1); Spacer() }
+        VStack(alignment: .leading, spacing: 3) { Text(b.title).font(.system(size: 16, weight: .semibold)).lineLimit(2); Text("\(b.n) brani").font(.system(size: 12)).opacity(0.7) }
+            .foregroundStyle(Color.ink).padding(10).frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
+            .background(Color(red: 0.99, green: 0.97, blue: 0.93), in: .rect(cornerRadius: 4)).padding(.leading, 34).padding(.trailing, 14).padding(.top, 30) } } } }
+/// La posizione dell'accordo più usato nel libretto.
+struct CChord: View { let b: Book
+    var body: some View { Frame(bg: b.bg) { Canvas { x, s in
+        let l: CGFloat = 26, t: CGFloat = 34, dx = (s.width-2*l)/5, dy = (s.height-t+10)/4
+        for i in 0..<6 { var p = Path(); p.move(to: .init(x: l+CGFloat(i)*dx, y: t)); p.addLine(to: .init(x: l+CGFloat(i)*dx, y: s.height)); x.stroke(p, with: .color(b.fg.opacity(0.45)), lineWidth: 1.5) }
+        for i in 0..<4 { var p = Path(); let y = t+CGFloat(i)*dy; p.move(to: .init(x: l-1, y: y)); p.addLine(to: .init(x: s.width-l+1, y: y)); x.stroke(p, with: .color(b.fg.opacity(i == 0 ? 1 : 0.45)), lineWidth: i == 0 ? 6 : 1.5) }
+        for i in 0..<6 where b.forma[i] > 0 { x.fill(Path(ellipseIn: .init(x: l+CGFloat(i)*dx-12, y: t+(CGFloat(b.forma[i])-0.5)*dy-12, width: 24, height: 24)), with: .color(b.fg)) } } } } }
+struct Lib: View { let k: Int
+    var body: some View { Shell(1, first: ("Oggi", "music.note.house")) { NavigationStack { ScrollView { LazyVGrid(columns: [.init(spacing: 18), .init()], spacing: 24) {
+        ForEach(0..<4) { i in let b = libri[i]; VStack(alignment: .leading, spacing: 2) {
+            Group { switch k { case 1: AnyView(CTitle(b: b)); case 2: AnyView(CPage(i: i)); case 3: AnyView(CNote(b: b)); default: AnyView(CChord(b: b)) } }.padding(.bottom, 8)
+            if k == 2 || k == 4 { Text(b.title).font(.subheadline.weight(.semibold)).lineLimit(1); Text(k == 4 ? "\(b.n) brani, soprattutto \(b.chord)" : "\(b.n) brani").font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8) } } }
+    }.padding(.horizontal, 20).padding(.top, 8) }.background(Color.page).navigationTitle("Libretti").toolbar { Button("Importa", systemImage: "plus") {} } } } } }
+
+
+// MARK: Taccuino
+struct Rnd: RandomNumberGenerator { var s: UInt64; mutating func next() -> UInt64 { s = s &* 6364136223846793005 &+ 1442695040888963407; return s ^ (s >> 31) } }
+struct Nb { let title: String, n: Int, c: Color, el: Color, foil: Color }
+let nbs = [
+    Nb(title: "Canti", n: 42, c: Color(red: 0.93, green: 0.46, blue: 0.02), el: Color(red: 0.70, green: 0.31, blue: 0), foil: Color(red: 0.25, green: 0.11, blue: 0)),
+    Nb(title: "Sere\nd'estate", n: 18, c: Color(red: 0.15, green: 0.12, blue: 0.10), el: Color(red: 0.93, green: 0.46, blue: 0.02), foil: Color(red: 0.95, green: 0.80, blue: 0.62)),
+    Nb(title: "Coro del\ngiovedì", n: 36, c: Color(red: 0.45, green: 0.22, blue: 0.10), el: Color(red: 0.25, green: 0.11, blue: 0.04), foil: Color(red: 0.98, green: 0.84, blue: 0.66)),
+    Nb(title: "Canzoni\ndi casa", n: 27, c: Color(red: 0.85, green: 0.74, blue: 0.59), el: Color(red: 0.42, green: 0.25, blue: 0.12), foil: Color(red: 0.30, green: 0.17, blue: 0.07)),
+]
+let carta = Color(red: 0.97, green: 0.94, blue: 0.87)
+/// Taccuino in finta pelle: angoli tondi a destra, piega del dorso, elastico, pagine e segnalibro.
+struct Taccuino: View { let b: Nb; let k: Int; var mini = false
+    func sh(_ r: CGFloat) -> UnevenRoundedRectangle { .init(topLeadingRadius: r*0.3, bottomLeadingRadius: r*0.3, bottomTrailingRadius: r, topTrailingRadius: r) }
+    var body: some View { Color.clear.aspectRatio(0.72, contentMode: .fit).overlay { GeometryReader { g in let w = g.size.width, h = g.size.height, u = w/170
+        ZStack(alignment: .topLeading) {
+            // segnalibro
+            if !mini { Path { p in let x = w*0.30; p.move(to: .init(x: x, y: h-12)); p.addLine(to: .init(x: x+7, y: h-12)); p.addLine(to: .init(x: x+7, y: h+11)); p.addLine(to: .init(x: x+3.5, y: h+7)); p.addLine(to: .init(x: x, y: h+11)); p.closeSubpath() }.fill(b.el) }
+            // retro e pagine
+            sh(13*u).fill(b.c).brightness(-0.10).frame(width: w, height: h).shadow(color: .black.opacity(0.28), radius: 7*u, x: 2*u, y: 6*u)
+            sh(11*u).fill(carta).overlay { Canvas { x, s in for i in 0..<3 { let y = s.height-CGFloat(i)*1.1*u-0.6; var p = Path(); p.move(to: .init(x: 4, y: y)); p.addLine(to: .init(x: s.width-10*u, y: y)); x.stroke(p, with: .color(.black.opacity(0.18)), lineWidth: 0.4) } } }
+                .frame(width: w-2*u, height: h-2*u)
+            // piatto
+            ZStack(alignment: .topLeading) {
+                b.c
+                if !mini { Canvas { x, s in var r = Rnd(s: UInt64(b.n))
+                    for _ in 0..<9000 { let px = CGFloat.random(in: 0...s.width, using: &r), py = CGFloat.random(in: 0...s.height, using: &r), d = CGFloat.random(in: 0.35...0.8, using: &r)
+                        x.fill(Path(ellipseIn: .init(x: px, y: py, width: d*1.2, height: d)), with: .color(Bool.random(using: &r) ? .black.opacity(0.09) : .white.opacity(0.07))) } } }
+                LinearGradient(colors: [.white.opacity(0.13), .clear, .black.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                // piega del dorso
+                LinearGradient(stops: [.init(color: .black.opacity(0.22), location: 0), .init(color: .white.opacity(0.10), location: 0.45), .init(color: .black.opacity(0.05), location: 0.78), .init(color: .black.opacity(0.34), location: 0.90), .init(color: .white.opacity(0.16), location: 1)], startPoint: .leading, endPoint: .trailing).frame(width: 17*u)
+                content(w: w, h: h)
+                // elastico
+                Rectangle().fill(b.el).overlay(LinearGradient(colors: [.white.opacity(0.18), .clear, .black.opacity(0.22)], startPoint: .leading, endPoint: .trailing)).frame(width: 7.5*u).shadow(color: .black.opacity(0.4), radius: 1.6*u, x: 1*u).offset(x: w*0.845)
+            }.frame(width: w, height: h-4.5*u).clipShape(sh(13*u)).overlay(sh(13*u).strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .black.opacity(0.18)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8))
+        } } } }
+    @ViewBuilder func content(w: CGFloat, h: CGFloat) -> some View { if mini { EmptyView() } else { switch k {
+        case 1: VStack(alignment: .leading, spacing: 5) { Text(b.title).font(.system(size: 21, weight: .semibold)).tracking(-0.3); Text("\(b.n) brani").font(.system(size: 13, weight: .medium)).opacity(0.85) }
+            .foregroundStyle(b.foil).shadow(color: .white.opacity(0.18), radius: 0, y: 0.8).padding(.leading, 30).padding(.top, 24)
+        case 2: VStack(alignment: .leading, spacing: 3) { Text(b.title).font(.system(size: 18, weight: .semibold)).tracking(-0.2); Text("\(b.n) brani").font(.system(size: 12)).opacity(0.7) }
+            .foregroundStyle(Color.ink).padding(.leading, 30).frame(width: w, height: h*0.37, alignment: .leading).background(carta).overlay(alignment: .leading) { LinearGradient(colors: [.black.opacity(0.12), .clear, .black.opacity(0.16), .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18) }
+            .compositingGroup().shadow(color: .black.opacity(0.3), radius: 2, y: 1).offset(y: h*0.54)
+        default: Text(b.title.replacingOccurrences(of: "\n", with: " ")).font(.system(size: 13, weight: .semibold)).lineLimit(2).foregroundStyle(Color.ink).padding(9).frame(width: w*0.56, height: 54, alignment: .topLeading)
+            .background(carta, in: .rect(cornerRadius: 3)).compositingGroup().shadow(color: .black.opacity(0.28), radius: 1.2, y: 0.8).offset(x: 28, y: 26) } } }
+}
+struct LibM: View { let k: Int
+    var body: some View { Shell(1, first: ("Oggi", "music.note.house")) { NavigationStack { ScrollView { LazyVGrid(columns: [.init(spacing: 24), .init()], spacing: 30) {
+        ForEach(0..<4) { i in let b = nbs[i]; VStack(alignment: .leading, spacing: 2) { Taccuino(b: b, k: k)
+            if k == 3 { Text(b.title.replacingOccurrences(of: "\n", with: " ")).font(.subheadline.weight(.semibold)).padding(.top, 14); Text("\(b.n) brani").font(.subheadline).foregroundStyle(.secondary) } } }
+    }.padding(.horizontal, 24).padding(.top, 8) }.background(Color.page).navigationTitle("Libretti").toolbar { Button("Importa", systemImage: "plus") {} } } } } }
+struct OggiM: View { let r = [(2,0),(3,1),(4,1),(5,2)]
+    var body: some View { Shell(0, first: ("Oggi", "music.note.house")) { NavigationStack { ScrollView { VStack(alignment: .leading, spacing: 26) {
+    ZStack(alignment: .bottomLeading) { Color.brand
+        GeometryReader { g in Mark(color: .white).frame(width: 165).position(x: g.size.width-88, y: 92) }
+        VStack(alignment: .leading, spacing: 4) { Text("Canzone\ndel fiume").font(.title.bold()); Text("Eri al ritornello")
+            Button {} label: { Label("Riprendi", systemImage: "play.fill").font(.headline).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4) }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(.ink).padding(.top, 10)
+        }.foregroundStyle(Color.ink).padding(20) }.frame(height: 272).clipShape(.rect(cornerRadius: 28))
+    VStack(alignment: .leading, spacing: 16) { Text("Suonati di recente").font(.title2.bold()); ForEach(r, id: \.0) { a, b in HStack(spacing: 16) {
+        Taccuino(b: nbs[b], k: 1, mini: true).frame(width: 36, height: 50)
+        VStack(alignment: .leading, spacing: 2) { Text(songs[a].title).font(.body.weight(.medium)); Text(songs[a].book).font(.subheadline).foregroundStyle(.secondary) }; Spacer(); Tag(c: songs[a].key) } } }
+    }.padding(.horizontal, 20) }.background(Color.page).navigationTitle("Oggi").toolbar { Button("Importa", systemImage: "plus") {} } } } } }
+
+
+// MARK: Canto senza accordi
+let soloA = ["Ci vediamo a metà", "dove l'acqua rallenta,", "tu con le mani in tasca", "io con la giacca aperta."]
+let soloB = ["Ponte vecchio, tienici su,", "ancora un giro, ancora un po'."]
+let soloC = ["Passa un treno lontano", "e nessuno lo aspetta."]
+struct Solo: View { var body: some View { NavigationStack { ScrollView { VStack(alignment: .leading, spacing: 24) {
+    VStack(alignment: .leading, spacing: 3) { Text("Ponte vecchio").font(.largeTitle.bold()); Text("Canti, n. 22").foregroundStyle(.secondary) }
+    sec("Strofa", soloA); sec("Ritornello", soloB); sec("Strofa 2", soloC)
+}.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.bottom, 20) }.background(Color.page)
+    .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Indietro", systemImage: "chevron.left") {} }; ToolbarItem(placement: .topBarTrailing) { Button("Altro", systemImage: "ellipsis") {} }
+        ToolbarItem(placement: .bottomBar) { Button("Testo", systemImage: "textformat.size") {} }; ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) { Button {} label: { Image(uiImage: UIImage(systemName: "play.fill")!.withTintColor(UIColor(Color.ink), renderingMode: .alwaysOriginal)).accessibilityLabel("Suona") }.buttonStyle(.glassProminent).tint(.brand) } } }.tint(.primary) }
+    func sec(_ t: String, _ l: [String]) -> some View { VStack(alignment: .leading, spacing: 9) { Text(t).font(.headline).foregroundStyle(.secondary); ForEach(l, id: \.self) { Text($0).font(.system(size: 21)) } } } }
+struct SoloLive: View { let all = soloA + soloB + soloC
+    var body: some View { ZStack { Color.page.ignoresSafeArea(); VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: 8) { Close(); Spacer(minLength: 4)
+            ForEach(["Strofa","Ritornello","Strofa 2"], id: \.self) { t in Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(t == "Strofa" ? Color.page : .secondary).padding(.horizontal, 12).padding(.vertical, 8).background(t == "Strofa" ? Color.primary : .clear, in: .capsule) } }.padding(.bottom, 24)
+        VStack(alignment: .leading, spacing: 20) { ForEach(all.indices, id: \.self) { i in Text(all[i]).font(.system(size: 34, weight: .bold)).fixedSize(horizontal: false, vertical: true).opacity(i == 1 ? 1 : i == 0 ? 0.28 : 0.5) } }
+        Spacer(minLength: 0) }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 6) }
+        .overlay(alignment: .bottom) { LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: .center).frame(height: 170).ignoresSafeArea() }
+        .overlay(alignment: .bottom) { HStack { Label { Text("Ti seguo").font(.headline) } icon: { Image(systemName: "waveform").foregroundStyle(Color.brandText).font(.title3) }
+            Spacer(); Image(systemName: "pause.fill").font(.title3) }.padding(.horizontal, 24).frame(height: 58).glassEffect(.regular, in: .capsule).padding(.horizontal, 20).padding(.bottom, 4) }.tint(.primary) } }

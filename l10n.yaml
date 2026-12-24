@@ -1,0 +1,8 @@
+arb-dir: lib/l10n/arb
+template-arb-file: app_it.arb
+output-localization-file: app_localizations.dart
+output-dir: lib/l10n/gen
+nullable-getter: false
+use-escaping: true
+# For whoever speaks none of the languages of the app.
+preferred-supported-locales: [en]

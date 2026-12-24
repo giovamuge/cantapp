@@ -111,7 +111,7 @@ class _ShelfBookState extends State<_ShelfBook> {
           onDelete: () => cubit.delete(_id),
         ),
         onClosed: () {
-          if (mounted) setState(() => _raised = false);
+          if (mounted && _raised) setState(() => _raised = false);
         },
       ),
     );

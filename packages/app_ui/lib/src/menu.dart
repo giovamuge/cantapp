@@ -37,7 +37,8 @@ Future<void> _open(BuildContext context, List<MenuAction> actions) async {
 
 /// Opens the menu of something that was held: [subject], a copy of it, rises
 /// from its place [from] while all the rest goes dark, and the menu opens under
-/// it. The original is hidden by who calls, until [onClosed].
+/// it. The original is hidden by who calls, until [onClosed]: it comes in the
+/// very frame that takes the copy away, or the place would blink.
 Future<void> showSubjectMenu(
   BuildContext context, {
   required List<MenuAction> actions,
@@ -56,8 +57,13 @@ Future<void> showSubjectMenu(
     duration: Motion.of(context, const Duration(milliseconds: 320)),
     themes: InheritedTheme.capture(from: context, to: navigator.context),
   );
+  final result = navigator.push(route);
+  route.animation!.addStatusListener((status) {
+    if (status.isDismissed) onClosed();
+  });
+  // Taken away without going back, by a link for example.
   unawaited(route.completed.whenComplete(onClosed));
-  final picked = await navigator.push(route);
+  final picked = await result;
   picked?.onSelected();
 }
 

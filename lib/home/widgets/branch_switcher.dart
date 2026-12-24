@@ -1,10 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:app_ui/app_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Keeps every tab alive (scroll position, search, open screens) and moves
-/// between them by fading through: the page left goes quickly, then the new one
-/// comes in, growing very slightly. Tabs are not beside each other, so nothing
-/// slides.
+/// Keeps every tab alive (scroll position, search, open screens) and
+/// cross-fades between them. Tabs are not beside each other, so nothing slides.
 class BranchSwitcher extends StatefulWidget {
   const new({super.key, required this.currentIndex, required this.children});
   final int currentIndex;
@@ -17,9 +17,8 @@ class BranchSwitcher extends StatefulWidget {
 class _BranchSwitcherState extends State<BranchSwitcher>
     with SingleTickerProviderStateMixin {
   late final AnimationController _move;
-  late final Animation<double> _leaving;
   late final Animation<double> _entering;
-  late final Animation<double> _growing;
+  late final Animation<double> _leaving;
   late int _from = widget.currentIndex;
 
   @override
@@ -29,25 +28,12 @@ class _BranchSwitcherState extends State<BranchSwitcher>
         AnimationController(
           vsync: this,
           value: 1,
-          duration: const Duration(milliseconds: 240),
+          duration: const Duration(milliseconds: 200),
         )..addStatusListener((status) {
           if (status.isCompleted && mounted) setState(() {});
         });
-    _leaving = _move.drive(
-      Tween<double>(
-        begin: 1,
-        end: 0,
-      ).chain(CurveTween(curve: const Interval(0, 0.35))),
-    );
-    _entering = _move.drive(
-      CurveTween(curve: const Interval(0.25, 1, curve: Motion.enter)),
-    );
-    _growing = _move.drive(
-      Tween<double>(
-        begin: 0.98,
-        end: 1,
-      ).chain(CurveTween(curve: const Interval(0.25, 1, curve: Motion.enter))),
-    );
+    _entering = _move.drive(CurveTween(curve: Motion.enter));
+    _leaving = ReverseAnimation(_entering);
   }
 
   @override
@@ -82,6 +68,9 @@ class _BranchSwitcherState extends State<BranchSwitcher>
     );
   }
 
+  /// Of the two pages only the one on top fades, over the other in full: the
+  /// screen is never empty in between, which would look like a page reloading.
+  ///
   /// Hidden pages are not painted, not hit-tested, hidden from screen
   /// readers and have their animations paused.
   Widget _place(
@@ -100,11 +89,12 @@ class _BranchSwitcherState extends State<BranchSwitcher>
           child: ExcludeSemantics(
             excluding: !active,
             child: FadeTransition(
-              opacity: active ? _entering : _leaving,
-              child: ScaleTransition(
-                scale: active ? _growing : kAlwaysCompleteAnimation,
-                child: RepaintBoundary(child: page),
-              ),
+              opacity: i < math.max(_from, widget.currentIndex)
+                  ? kAlwaysCompleteAnimation
+                  : active
+                  ? _entering
+                  : _leaving,
+              child: RepaintBoundary(child: page),
             ),
           ),
         ),

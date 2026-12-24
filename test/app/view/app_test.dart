@@ -389,9 +389,17 @@ void main() {
       expect(cover.hitTestable(), findsNothing);
       expect(tester.getRect(cover.last).width, greaterThan(place.width));
 
-      // Touching elsewhere puts it back.
+      // Touching elsewhere puts it back, and at no frame its place is empty.
       await tester.tapAt(const Offset(4, 4));
-      await arrive();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final onShelf = tester
+            .widget<Visibility>(
+              find.ancestor(of: cover.first, matching: find.byType(Visibility)),
+            )
+            .visible;
+        expect(onShelf || cover.evaluate().length == 2, isTrue);
+      }
       expect(find.text('Condividi'), findsNothing);
       expect(tester.getRect(cover), place);
 

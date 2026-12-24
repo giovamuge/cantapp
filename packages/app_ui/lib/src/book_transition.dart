@@ -330,8 +330,10 @@ class _OpeningBook extends StatelessWidget {
                   decoration: BoxDecoration(
                     boxShadow: [
                       BoxShadow(
+                        // None at either end, where the notebook lies on
+                        // the shelf with its own.
                         color: Colors.black.withValues(
-                          alpha: 0.22 * (1 - grow),
+                          alpha: 0.6 * grow * (1 - grow),
                         ),
                         blurRadius: 24,
                         offset: const Offset(3, 10),

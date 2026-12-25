@@ -1,0 +1,15 @@
+name: song_format
+description: "Chords, ChordPro songs and guitar positions, in pure Dart."
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  equatable: ^3.0.0
+  meta: ^1.16.0
+
+dev_dependencies:
+  test: ^1.26.0
+  very_good_analysis: ^11.1.0

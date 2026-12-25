@@ -1,0 +1,59 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 513 >>
+stream
+BT /F1 18 Tf 72 780 Td (1. SANTO) Tj ET
+BT /F1 9 Tf 72 764 Td (\(testo e musica: M. Frisina\)) Tj ET
+BT /F1 11 Tf 72 736 Td (Do) Tj ET
+BT /F1 11 Tf 150 736 Td (Sol) Tj ET
+BT /F1 12 Tf 72 722 Td (Santo, santo, santo il Signore) Tj ET
+BT /F1 11 Tf 72 700 Td (Lam) Tj ET
+BT /F1 11 Tf 160 700 Td (Fa) Tj ET
+BT /F1 12 Tf 72 686 Td (Dio dell'universo) Tj ET
+BT /F1 12 Tf 72 650 Td (Rit.) Tj ET
+BT /F1 11 Tf 72 630 Td (Do) Tj ET
+BT /F1 12 Tf 72 616 Td (Osanna nell'alto dei cieli) Tj ET
+BT /F1 10 Tf 300 40 Td (1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 254 >>
+stream
+BT /F1 18 Tf 72 780 Td (2. ALLELUIA PASQUALE) Tj ET
+BT /F1 11 Tf 72 750 Td (Re) Tj ET
+BT /F1 11 Tf 140 750 Td (La) Tj ET
+BT /F1 12 Tf 72 736 Td (Alleluia, alleluia) Tj ET
+BT /F1 12 Tf 72 722 Td (La mia anima canta) Tj ET
+BT /F1 10 Tf 300 40 Td (2) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000000907 00000 n 
+0000001033 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1337
+%%EOF

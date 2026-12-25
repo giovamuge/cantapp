@@ -1,0 +1,34 @@
+name: import_repository
+description: "Turns files, photos and scanned pages into songbooks."
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ^3.50.0
+
+dependencies:
+  equatable: ^3.0.0
+  file_picker: ^13.6.3
+  flutter:
+    sdk: flutter
+  library_storage:
+    path: ../library_storage
+  opened_files:
+    path: ../opened_files
+  page_scanner:
+    path: ../page_scanner
+  path: ^1.9.1
+  song_format:
+    path: ../song_format
+  song_package:
+    path: ../song_package
+  songbook_reader:
+    path: ../songbook_reader
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  mocktail: ^1.0.5
+  pdfrx: ^3.7.1
+  very_good_analysis: ^11.1.0

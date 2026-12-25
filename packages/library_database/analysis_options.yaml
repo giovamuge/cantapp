@@ -1,0 +1,8 @@
+include: package:very_good_analysis/analysis_options.yaml
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+linter:
+  rules:
+    # Private packages: what is not obvious is documented, the rest is not.
+    public_member_api_docs: false

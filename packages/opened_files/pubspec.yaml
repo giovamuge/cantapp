@@ -1,0 +1,24 @@
+name: opened_files
+description: "The files the user opens with the app."
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  very_good_analysis: ^11.1.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.mugellisoftware.cantapp.opened_files
+        pluginClass: OpenedFilesPlugin
+      ios:
+        pluginClass: OpenedFilesPlugin

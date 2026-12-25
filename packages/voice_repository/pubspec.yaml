@@ -1,0 +1,21 @@
+name: voice_repository
+description: "Follows a singer through the lines of a song."
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ^3.50.0
+
+dependencies:
+  equatable: ^3.0.0
+  flutter:
+    sdk: flutter
+  voice_input:
+    path: ../voice_input
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  mocktail: ^1.0.5
+  very_good_analysis: ^11.1.0

@@ -1,0 +1,111 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp usa la fotocamera per scansionare le pagine dei tuoi libretti. Le immagini restano sul telefono."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp uses the camera to scan the pages of your songbooks. The images stay on your phone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp usa la cámara para escanear las páginas de tus libros. Las imágenes se quedan en el teléfono."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp utilise l'appareil photo pour numériser les pages de vos recueils. Les images restent sur le téléphone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp nutzt die Kamera, um die Seiten deiner Hefte zu scannen. Die Bilder bleiben auf dem Telefon."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp ascolta la tua voce per far scorrere il testo mentre canti. L'audio resta sul telefono e non viene registrato."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp listens to your voice to scroll the lyrics while you sing. The audio stays on your phone and is not recorded."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp escucha tu voz para desplazar la letra mientras cantas. El audio se queda en el teléfono y no se graba."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp écoute votre voix pour faire défiler les paroles pendant que vous chantez. Le son reste sur le téléphone et n'est pas enregistré."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp hört deine Stimme, um den Text beim Singen mitlaufen zu lassen. Der Ton bleibt auf dem Telefon und wird nicht aufgenommen."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp riconosce le parole che canti per far scorrere il testo. Tutto avviene sul telefono: l'audio non viene registrato né inviato."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp recognizes the words you sing to scroll the lyrics. It all happens on your phone: the audio is not recorded or sent."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp reconoce las palabras que cantas para desplazar la letra. Todo ocurre en el teléfono: el audio no se graba ni se envía."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp reconnaît les paroles que vous chantez pour faire défiler le texte. Tout se passe sur le téléphone : le son n'est ni enregistré ni envoyé."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cantapp erkennt die gesungenen Wörter, um den Text mitlaufen zu lassen. Alles geschieht auf dem Telefon: Der Ton wird weder aufgenommen noch gesendet."
+          }
+        }
+      }
+    }
+  }
+}

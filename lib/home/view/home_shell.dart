@@ -113,6 +113,12 @@ class _FloatingBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final safe = MediaQuery.viewPaddingOf(context).bottom;
+    // The iPhone's thin home line may sit under the bar, Android's keys not.
+    final bottom = switch (Theme.of(context).platform) {
+      _ when safe == 0 => 14.0,
+      .iOS => safe - 8,
+      _ => safe + 8,
+    };
     return Stack(
       alignment: Alignment.bottomCenter,
       clipBehavior: Clip.none, // The fade starts above the bar.
@@ -124,7 +130,7 @@ class _FloatingBar extends StatelessWidget {
           child: EdgeFade(height: _height + safe + 56, bottom: true),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(20, 8, 20, safe == 0 ? 14 : safe - 8),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

@@ -7,6 +7,7 @@ import 'package:cantapp/l10n/l10n.dart';
 import 'package:cantapp/received/received.dart';
 import 'package:cantapp/settings/settings.dart';
 import 'package:cantapp/share/share.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:import_repository/import_repository.dart';
@@ -103,10 +104,27 @@ class _AppViewState extends State<AppView> {
     localizationsDelegates: localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     routerConfig: _router,
-    builder: (_, child) => ReceivedListener(
-      onReceived: (source) =>
-          unawaited(_router.push('/received', extra: source)),
-      child: MessageHost(child: ShareListener(child: child!)),
+    builder: (context, child) => AnnotatedRegion(
+      value: _systemBars(Theme.of(context).brightness),
+      child: ReceivedListener(
+        onReceived: (source) =>
+            unawaited(_router.push('/received', extra: source)),
+        child: MessageHost(child: ShareListener(child: child!)),
+      ),
     ),
+  );
+}
+
+/// The page shows behind the system bars; their icons follow the theme of the
+/// app, that can differ from the one of the device.
+SystemUiOverlayStyle _systemBars(Brightness theme) {
+  final icons = theme == Brightness.dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: theme,
+    statusBarIconBrightness: icons,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
+    systemNavigationBarIconBrightness: icons,
   );
 }

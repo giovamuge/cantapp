@@ -14,6 +14,10 @@ val keystoreProperties = Properties().apply {
     if (file.exists()) FileInputStream(file).use { load(it) }
 }
 
+// `flutter build apk --release -P dev=true`: the release build as a test app, that lives
+// beside the published one and needs none of its keys.
+val dev = providers.gradleProperty("dev").orNull == "true"
+
 android {
     namespace = "com.mugellisoftware.cantapp"
     compileSdk = flutter.compileSdkVersion
@@ -37,6 +41,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "Cantapp"
     }
 
     signingConfigs {
@@ -50,7 +55,14 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (dev) "debug" else "release")
+        }
+        // Only the published app has the id of the store.
+        configureEach {
+            if (dev || name != "release") {
+                applicationIdSuffix = ".dev"
+                manifestPlaceholders["appLabel"] = "Cantapp Dev"
+            }
         }
     }
 }

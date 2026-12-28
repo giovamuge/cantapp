@@ -1,0 +1,39 @@
+name: Something does not work
+description: A songbook read badly, an error, a screen that looks wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Issues are public. Do not attach songbooks or lyrics that are not yours:
+        rewrite the page with invented words and keep its layout.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it again
+      placeholder: "1. …"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Reading a PDF, Reading a photo, Reading a text file, Song page, Editor, Search, Songbooks, Setlists, Sharing, Website, Building the app]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and system version
+      placeholder: "iPhone 16, iOS 27.2"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, with personal data removed
+      render: text

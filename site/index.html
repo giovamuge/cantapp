@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cantapp: your songbooks, ready to play</title>
+    <meta name="description" content="Cantapp turns PDFs and photos of song sheets into songs you can play: words, chords, key and setlists, on your phone.">
+    <link rel="canonical" href="https://giovamuge.github.io/cantapp/">
+    <link rel="alternate" hreflang="en" href="https://giovamuge.github.io/cantapp/">
+    <link rel="alternate" hreflang="it" href="https://giovamuge.github.io/cantapp/it/">
+    <link rel="icon" href="img/icon.png">
+    <link rel="stylesheet" href="site.css">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://giovamuge.github.io/cantapp/">
+    <meta property="og:title" content="Cantapp: your songbooks, ready to play">
+    <meta property="og:description" content="Cantapp turns PDFs and photos of song sheets into songs you can play: words, chords, key and setlists, on your phone.">
+    <meta property="og:image" content="https://giovamuge.github.io/cantapp/img/cover-en-light.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="container nav">
+      <a class="brand" href="./"><img src="img/icon.png" alt="" width="36" height="36">Cantapp</a>
+      <a href="it/" lang="it" hreflang="it">Italiano</a>
+      <a href="https://github.com/giovamuge/cantapp">GitHub</a>
+    </header>
+    <main>
+      <div class="container hero">
+        <div>
+          <h1>Your songbooks, ready to play</h1>
+          <p class="lead">It turns PDFs and photos of song sheets into songs.</p>
+          <div class="actions">
+            <a class="button primary" href="#try">Try it on a song</a>
+            <a class="button" href="https://github.com/giovamuge/cantapp">Code on GitHub</a>
+          </div>
+        </div>
+        <figure class="screen">
+          <button class="opening" type="button" aria-label="Open the notebook again">
+            <video muted playsinline preload="auto" width="786" height="1704" poster="img/shelf-en-light.webp" data-poster="img/shelf-en-*.webp" data-src="img/open-en-*.mp4"></video>
+          </button>
+          <figcaption>Tap the notebook to open it again</figcaption>
+        </figure>
+      </div>
+
+      <section>
+        <div class="container">
+          <div class="head">
+            <h2>A page goes in, a song comes out</h2>
+            <p>Give it a PDF, a photo, a text file or ChordPro. It finds titles, verses, choruses and the chord above each word.</p>
+          </div>
+          <div class="pair">
+            <pre class="sheet" tabindex="0">1. THE WAY HOME
+
+C                   G
+Walking slowly, the evening is clear,
+Am                 F
+counting the steps up to the door.
+
+Chorus
+F                     C
+This is the way home, take me along
+G                           Am
+to where they sing till the night is gone.</pre>
+            <figure class="screen">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="img/song-en-dark.webp">
+              <img src="img/song-en-light.webp" alt="The song in Cantapp: chord diagrams at the top, then the words with the chords above and the chorus set apart" width="786" height="1704" loading="lazy">
+            </picture>
+              <figcaption>The same song in Cantapp</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="tinted demo" id="try" data-notation="english" data-key="Key of *">
+        <div class="container">
+          <div class="head">
+            <h2>Too high for you? Change the key</h2>
+            <p>These buttons do what they do in the app.</p>
+          </div>
+          <div class="controls" hidden>
+            <button class="button" type="button" data-do="down">Lower</button>
+            <output></output>
+            <button class="button" type="button" data-do="up">Higher</button>
+            <button class="button" type="button" data-do="notation"></button>
+            <button class="button" type="button" data-do="chords" aria-pressed="false">Hide chords</button>
+          </div>
+          <div class="song">
+            <div>
+            <h3>Verse</h3>
+            <p class="line"><span data-chord="C">Walking slowly, the </span><span data-chord="G">evening is clear,</span></p>
+            <p class="line"><span data-chord="Am">counting the steps </span><span data-chord="F">up to the door.</span></p>
+            <p class="line"><span data-chord="C">One little window </span><span data-chord="G">keeps its light on,</span></p>
+            <p class="line"><span data-chord="F">somebody tries out </span><span data-chord="G">my song once more.</span></p>
+            </div>
+            <div>
+            <h3>Chorus</h3>
+            <p class="line"><span data-chord="F">This is the way home, </span><span data-chord="C">take me along</span></p>
+            <p class="line"><span data-chord="G">to where they sing till the </span><span data-chord="Am">night is gone.</span></p>
+            <p class="line"><span data-chord="F">This is the way home, </span><span data-chord="C">don’t be too late,</span></p>
+            <p class="line"><span data-chord="G">lay down a chord where the </span><span data-chord="C">others wait.</span></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container pair">
+          <div class="head">
+            <h2>An evening in one list</h2>
+            <p>Put the songs in order and play them one after the other. The text scrolls at the speed you choose, or listens to you and follows. A Bluetooth pedal turns the page.</p>
+          </div>
+          <figure class="screen">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="img/setlist-en-dark.webp">
+              <img src="img/setlist-en-light.webp" alt="A setlist called Saturday night with six numbered songs and a Play button" width="786" height="1704" loading="lazy">
+            </picture>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <div class="container pair flip">
+          <figure class="screen">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="img/songs-en-dark.webp">
+              <img src="img/songs-en-light.webp" alt="The list of all songs with a search field" width="786" height="1704" loading="lazy">
+            </picture>
+          </figure>
+          <div class="head">
+            <h2>Half a line is enough</h2>
+            <p>Search looks inside titles, words, authors and numbers. It forgives typing mistakes and accents.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container">
+          <div class="head"><h2>And the rest</h2></div>
+          <table class="facts">
+            <tr><th scope="row">Same song, more versions</th><td>Songs with the same title stay together, whatever songbook they came from.</td></tr>
+            <tr><th scope="row">Fixing a page</th><td>Edit a song with the original page beside it, and place a chord by tapping a word.</td></tr>
+            <tr><th scope="row">Sheet music</th><td>Staves stay as they are printed, as pictures inside the song.</td></tr>
+            <tr><th scope="row">Sharing</th><td>Send a song or a whole songbook as a file that opens in Cantapp.</td></tr>
+            <tr><th scope="row">Languages</th><td>English, Italian, Spanish, French and German.</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="night">
+        <div class="container">
+          <h2>Your songs stay on your phone</h2>
+          <ul>
+            <li>Pages, photos and voice are read on the phone, not on a server.</li>
+            <li>No account, no ads, no analytics.</li>
+            <li>On Android, text in photos is read by Google’s ML Kit. It works on the phone, but may send Google technical usage data, not your pages.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <div class="container">
+          <div class="head">
+            <h2>Not in the stores yet</h2>
+            <p>Cantapp is being finished for iPhone and Android. Until then you can build it yourself: the code is public and the steps are in the README.</p>
+          </div>
+          <a class="button primary" href="https://github.com/giovamuge/cantapp#development">How to build it</a>
+        </div>
+      </section>
+    </main>
+    <footer class="container">
+      <span>Made by Giovanni Mugelli</span>
+      <a href="https://github.com/giovamuge/cantapp">GitHub</a>
+      <a href="https://github.com/giovamuge/cantapp/blob/master/LICENSE.md">Licence</a>
+      <a href="https://github.com/giovamuge/cantapp/blob/master/SECURITY.md">Security</a>
+    </footer>
+  </body>
+</html>

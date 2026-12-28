@@ -19,6 +19,22 @@ void main() {
       expect(read('Re -   Fa # -').map((c) => c.$2), ['Re-', 'Fa#-']);
     });
 
+    test('a quality apart belongs to its chord, a count does not', () {
+      expect(read('Do min  Sol 7   La 7 sus4').map((c) => c.$2), [
+        'Domin', 'Sol7', 'La7sus4', //
+      ]);
+      expect(read('Do     Sol 2 volte').map((c) => c.$2), ['Do', 'Sol']);
+    });
+
+    test('bars and names set apart what could be words', () {
+      expect(read('|Do / / /|Sol / / /| x2').map((c) => c.$2), ['Do', 'Sol']);
+      expect(isChordLine('La Mi'), isFalse);
+      expect(readChordLine('La Mi', named: true), hasLength(2));
+      expect(read('SI_FA#_SI SOL#-7').map((c) => c.$2), [
+        'SI', 'FA#', 'SI', 'SOL#-7', //
+      ]);
+    });
+
     test('words are not chords', () {
       for (final line in ['La notte si fa sera', 'Si', 'E', 'sol levante']) {
         expect(isChordLine('$line canta'), isFalse, reason: line);

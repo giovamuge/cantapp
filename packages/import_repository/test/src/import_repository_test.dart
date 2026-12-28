@@ -88,7 +88,7 @@ void main() {
     test('reads a PDF through its glyphs: numbers, authors, chords', () async {
       // Its pages are short enough to be looked at too; when that fails, what
       // is written is enough.
-      when(() => scanner.readWords(any()))
+      when(() => scanner.readLines(any()))
           .thenThrow(const PageScanException(PageScanError.failed));
       final book = await read(
         file(

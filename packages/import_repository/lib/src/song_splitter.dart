@@ -72,15 +72,24 @@ List<SongDraft> splitLines(
   required String fallbackTitle,
   Map<int, PageLook> scores = const {},
 }) {
-  final lines = removeNoise(input);
+  final lines = removeNoise([for (final l in input) l.wellWritten]);
   if (lines.every((l) => l.isBlank) && scores.isEmpty) return const [];
 
   final pages = {...scores.keys, for (final l in lines) l.page};
-  final titles = findTitles(
+  final titles = <SongTitle>[];
+  for (final title in findTitles(
     lines,
     fileName: fallbackTitle,
     isScore: scores.length * 2 >= pages.length,
-  );
+  )) {
+    if (titles.isNotEmpty && goesOn(title, titles.last)) {
+      for (var i = title.start; i < title.end; i++) {
+        lines[i] = ExtractedLine('', page: lines[i].page);
+      }
+    } else {
+      titles.add(title);
+    }
+  }
   final book = wordsOf(lines);
   final categories = BookCategories.of(input);
   return [
@@ -109,7 +118,7 @@ SongDraft? _buildSong(
   final content = lines.sublist(title.end, next?.start ?? lines.length);
   final isWritten = title.end > title.start;
   final page = isWritten ? lines[title.start].page : firstPage;
-  final (:artist, body: written) = songBody(content, words: words);
+  final (:artist, :key, body: written) = songBody(content, words: words);
   final score = scoreOf(
     content,
     scores,
@@ -128,7 +137,7 @@ SongDraft? _buildSong(
     body: body,
     pageStart: page,
     pageEnd: score.isEmpty ? last : math.max(last, score.last.page),
-    songKey: _keyOf(SongDocument.parse(body)),
+    songKey: key ?? _keyOf(SongDocument.parse(body)),
     score: score,
     categories: categories.categoriesOf(
       title: title.text,

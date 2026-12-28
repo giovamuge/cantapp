@@ -23,6 +23,7 @@ const capHeight = 0.7;
 typedef PageLetters = ({
   List<PositionedWord> letters,
   bool isHidden,
+  double width,
   double height,
   PageLook look,
 });
@@ -54,7 +55,13 @@ PageLetters _read(int handle, int index) {
   final pdfium = getPdfium();
   final page = pdfium.FPDF_LoadPage(FPDF_DOCUMENT.fromAddress(handle), index);
   if (page == nullptr) {
-    return (letters: const [], isHidden: false, height: 1, look: _noLook);
+    return (
+      letters: const [],
+      isHidden: false,
+      width: 1,
+      height: 1,
+      look: _noLook,
+    );
   }
   final look = _look(pdfium, page);
   final rotation = pdfium.FPDFPage_GetRotation(page);
@@ -78,7 +85,8 @@ PageLetters _read(int handle, int index) {
       final code = pdfium.FPDFText_GetUnicode(text, i);
       // 2 is how PDFium writes a hyphen at the end of a line.
       final char = code == 2 ? '-' : String.fromCharCode(code);
-      if (code == 0 ||
+      // Some fonts write their tabs as other control signs.
+      if (code < 32 && code != 2 ||
           code == 0xFFFE ||
           char.trim().isEmpty ||
           ownSigns.hasMatch(char)) {
@@ -142,7 +150,13 @@ PageLetters _read(int handle, int index) {
   }
   final isHidden = hidden > glyphs.nonNulls.length * 0.5;
   if (ways.isEmpty) {
-    return (letters: const [], isHidden: isHidden, height: 1, look: look);
+    return (
+      letters: const [],
+      isHidden: isHidden,
+      width: 1,
+      height: 1,
+      look: look,
+    );
   }
   final up = ways.entries.reduce((a, b) => b.value > a.value ? b : a).key;
   // The top of the page, seen from the way it is written.
@@ -162,6 +176,7 @@ PageLetters _read(int handle, int index) {
   return (
     letters: letters,
     isHidden: isHidden,
+    width: up.isOdd ? edges.top - edges.bottom : edges.right - edges.left,
     height: height,
     // Written across, the staves are not where the words are.
     look: up == rotation ? look : _noLook,

@@ -15,7 +15,7 @@ final _neutral = RegExp(
   caseSensitive: false,
 );
 
-final _piece = RegExp(r'[^\s|]+');
+final _piece = RegExp(r'[^\s|_]+');
 
 /// "/7" after a chord: the same chord, with the seventh.
 final _addition = RegExp(
@@ -31,8 +31,9 @@ final _glued = RegExp(
 /// The chords of [row], null when it is not a row of chords.
 ///
 /// Note names are also words ("La mi si do"), so every piece must be a chord;
-/// when they are all words too, they must stand apart like chords do.
-List<PlacedChord>? readChordLine(String row) {
+/// when they are all words too, they must stand apart like chords do, unless
+/// they are [named]: "Intro: La Mi".
+List<PlacedChord>? readChordLine(String row, {bool named = false}) {
   final line = _minorsJoined(row);
   final pieces = _piece.allMatches(line).toList();
   if (pieces.isEmpty) return null;
@@ -87,7 +88,7 @@ List<PlacedChord>? readChordLine(String row) {
     chords.sort((a, b) => a.column.compareTo(b.column));
   }
   if (chords.isEmpty) return null;
-  if (plain == chords.length) {
+  if (plain == chords.length && !named && !line.contains('|')) {
     final spaced = RegExp(r'\S\s{3,}\S').hasMatch(line);
     final aside =
         chords.length == 1 && line.trimLeft().length < line.length - 2;
@@ -101,7 +102,8 @@ List<PlacedChord>? readChordLine(String row) {
 
 /// "Re -   Fa # -" is "Re-   Fa#-", in the same columns; in "Re - La - Sol" the
 /// dashes only stand in between.
-String _minorsJoined(String row) {
+String _minorsJoined(String line) {
+  final row = line.replaceAllMapped(_qualityApart, _joined);
   final apart = RegExp('($_note)( ?[#♯♭b]| )?( ?-)(?=  |\$)');
   if (!apart.hasMatch(row)) return row.replaceAllMapped(_sharpApart, _joined);
   return row
@@ -110,6 +112,12 @@ String _minorsJoined(String row) {
 }
 
 final _sharpApart = RegExp('($_note)( [#♯])(-?)(?= |\$)');
+
+/// "Do min", "Sol 7", "La 7 sus4", but not "Sol 2 volte".
+final _qualityApart = RegExp(
+  '(?<=^|\\s)(?:$_note|[A-H])[#♯b♭]?-?'
+  r'(?: (?:min|m|maj7|dim|sus[24]|add9|[4679]))+(?= (?!volte|v\.|x)|$)',
+);
 
 /// The same chord without its spaces, as wide as before.
 String _joined(Match m) => m[0]!.replaceAll(' ', '').padRight(m[0]!.length);

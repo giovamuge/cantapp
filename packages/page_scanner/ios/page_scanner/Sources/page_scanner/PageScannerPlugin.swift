@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import Flutter
 import ImageIO
 import UIKit
@@ -24,8 +25,9 @@ public final class PageScannerPlugin: NSObject, FlutterPlugin, VNDocumentCameraV
     case "photosToPdf":
       let paths = call.arguments as? [String] ?? []
       write(pages: paths.count, result) { UIImage(contentsOfFile: paths[$0]) }
-    case "readWords":
-      readWords(call.arguments as? String ?? "", result)
+    case "readLines":
+      let arguments = call.arguments as? [String: Any]
+      readLines(arguments?["path"] as? String ?? "", turns: arguments?["turns"] as? Int ?? 0, result)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -84,10 +86,10 @@ public final class PageScannerPlugin: NSObject, FlutterPlugin, VNDocumentCameraV
     return notes.flatMap { note in ["", "m", "-", "7", "m7", "-7", "maj7", "4", "sus4", "#", "b", "#m"].map { note + $0 } }
   }()
 
-  private func readWords(_ path: String, _ result: @escaping FlutterResult) {
+  private func readLines(_ path: String, turns: Int, _ result: @escaping FlutterResult) {
     DispatchQueue.global(qos: .userInitiated).async {
-      let words = autoreleasepool { try? Self.words(in: URL(fileURLWithPath: path)) }
-      DispatchQueue.main.async { result(words ?? Self.failed) }
+      let page = autoreleasepool { try? Self.lines(in: URL(fileURLWithPath: path), turns: turns) }
+      DispatchQueue.main.async { result(page ?? Self.failed) }
     }
   }
 
@@ -102,71 +104,38 @@ public final class PageScannerPlugin: NSObject, FlutterPlugin, VNDocumentCameraV
     return languages
   }()
 
-  private static func words(in url: URL) throws -> [[String: Any]] {
-    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-      let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+  /// The lines of an image that is turned clockwise by so many quarters.
+  private static func lines(in url: URL, turns: Int) throws -> [String: Any] {
+    guard let upright = CIImage(contentsOf: url, options: [.applyOrientationProperty: true])
     else { throw CocoaError(.fileReadCorruptFile) }
-    let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-    let exif = properties?[kCGImagePropertyOrientation] as? UInt32
-    let orientation = exif.flatMap(CGImagePropertyOrientation.init(rawValue:)) ?? .up
+    let back: [CGImagePropertyOrientation] = [.up, .left, .down, .right]
+    let image = upright.oriented(back[turns])
 
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     request.recognitionLanguages = languages
     request.usesLanguageCorrection = true
     request.customWords = chordNames
-    try VNImageRequestHandler(cgImage: image, orientation: orientation).perform([request])
+    try VNImageRequestHandler(ciImage: image).perform([request])
 
-    // Vision answers in fractions of the upright image, from the bottom.
-    let sideways = orientation.rawValue >= 5
-    let width = Double(sideways ? image.height : image.width)
-    let height = Double(sideways ? image.width : image.height)
-    func point(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * width, y: (1 - p.y) * height) }
-    let lean = Self.lean(of: (request.results ?? []).map { (point($0.bottomLeft), point($0.bottomRight)) })
-    var words: [[String: Any]] = []
+    // Vision answers in fractions of the image, from the bottom.
+    let width = Double(image.extent.width)
+    let height = Double(image.extent.height)
+    var lines: [[String: Any]] = []
     for line in request.results ?? [] {
       guard let text = line.topCandidates(1).first else { continue }
-      // One height for the whole line: among close lines Vision often takes
-      // one as slanted, and its box would cover the lines next to it.
-      let rise = Double(line.topLeft.y - line.bottomLeft.y) * height
-      let run = Double(line.topLeft.x - line.bottomLeft.x) * width
-      let half = (rise * rise + run * run).squareRoot() / 2
-      let start = point(CGPoint(x: (line.topLeft.x + line.bottomLeft.x) / 2, y: (line.topLeft.y + line.bottomLeft.y) / 2))
-      let end = point(CGPoint(x: (line.topRight.x + line.bottomRight.x) / 2, y: (line.topRight.y + line.bottomRight.y) / 2))
+      var words: [[String: Any]] = []
       for word in text.string.split(separator: " ") {
         guard let box = try? text.boundingBox(for: word.startIndex..<word.endIndex)?.boundingBox else { continue }
-        // Where the word stands on its line, with the page set straight.
-        let x = Double(box.midX) * width
-        let along = end.x > start.x ? min(1, max(0, (x - start.x) / (end.x - start.x))) : 0
-        let y = Double(start.y + (end.y - start.y) * along)
-        let middle = y * cos(lean) - (x - width / 2) * sin(lean)
-        let centre = width / 2 + (x - width / 2) * cos(lean) + y * sin(lean)
-        let reach = Double(box.width) * width / 2
-        words.append([
-          "text": String(word),
-          "left": centre - reach,
-          "top": middle - half,
-          "right": centre + reach,
-          "bottom": middle + half,
-        ])
+        words.append(["text": String(word), "left": Double(box.minX) * width, "right": Double(box.maxX) * width])
       }
+      let corners = [line.topLeft, line.topRight, line.bottomRight, line.bottomLeft]
+      lines.append([
+        "corners": corners.flatMap { [Double($0.x) * width, Double(1 - $0.y) * height] },
+        "words": words,
+      ])
     }
-    return words
-  }
-
-  /// How much the page leans, in radians: what most of its lines do. A photo is
-  /// never quite straight, and chords would end up over the wrong line.
-  private static func lean(of lines: [(CGPoint, CGPoint)]) -> Double {
-    let angles = lines.filter { $1.x - $0.x > 0 }
-      .map { (angle: Double(atan2($1.y - $0.y, $1.x - $0.x)), length: Double($1.x - $0.x)) }
-      .filter { abs($0.angle) < 0.35 }
-      .sorted { $0.angle < $1.angle }
-    var rest = angles.reduce(0) { $0 + $1.length } / 2
-    for line in angles {
-      rest -= line.length
-      if rest <= 0 { return line.angle }
-    }
-    return 0
+    return ["width": width, "height": height, "lines": lines]
   }
 
   // MARK: PDF

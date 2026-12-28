@@ -6,6 +6,8 @@
 /// back at the start of every song, the name of the file.
 library;
 
+import 'dart:math' as math;
+
 import 'package:song_format/song_format.dart';
 import 'package:songbook_reader/songbook_reader.dart';
 
@@ -79,7 +81,9 @@ List<ExtractedLine> removeNoise(List<ExtractedLine> lines) {
   bool isHeader(ExtractedLine l) =>
       pages.length >= 4 &&
       edges.contains(l) &&
-      counts[keyOf(l)]! >= pages.length * 0.5 &&
+      // A line that only changes its number counts the pages.
+      counts[keyOf(l)]! >=
+          math.max(keyOf(l).contains('#') ? 2 : 3, pages.length * 0.5) &&
       !isChordLine(l.text) &&
       !sectionLabel.hasMatch(l.text);
 
@@ -153,8 +157,16 @@ bool isDivider(List<ExtractedLine> lines, double body) {
       written.fold(0, (sum, l) => sum + l.text.trim().length) < 80;
 }
 
-bool _isUpper(String text) =>
-    !_hasLower.hasMatch(text) && _letter.allMatches(text).length >= 3;
+/// "INVoCHIAMO" too: on a photo some letters are the same, large or small.
+bool _isUpper(String text) {
+  final letters = _letter.allMatches(text).length;
+  final alike = _alikeLetter.allMatches(text).length;
+  return letters >= 3 &&
+      alike * 5 <= letters &&
+      !_hasLower.hasMatch(text.replaceAll(_alikeLetter, ''));
+}
+
+final _alikeLetter = RegExp('(?<=[A-Z])[cosuvwxz](?=[A-Z])');
 
 /// A line that could be a title.
 class _Candidate {
@@ -307,6 +319,10 @@ List<SongTitle> findTitles(
           e.key.size >= 23 &&
           e.key.bold == c.line.bold,
     );
+    // On a photo sizes are rough: a verse may seem as large as a title.
+    bool verse(_Candidate c) =>
+        c.line.scanned &&
+        RegExp(r'^\p{Ll}|[,;]$', unicode: true).hasMatch(c.text);
     final numbered = found.toSet();
     found = [];
     for (final c in candidates) {
@@ -315,7 +331,7 @@ List<SongTitle> findTitles(
           found.isEmpty ||
           lines.getRange(found.last.index + 1, c.index).any((l) => !l.isBlank);
       if (numbered.contains(c) ||
-          (words && c.opens && larger(c, 1.15) && like(c)) ||
+          (words && c.opens && !verse(c) && larger(c, 1.15) && like(c)) ||
           (words && heads(c))) {
         found.add(c);
       }
@@ -334,6 +350,22 @@ List<SongTitle> findTitles(
     result.add(_wholeFile(fileName));
   }
   return result;
+}
+
+/// "Ponte (segue)", at the top of the second page of a song.
+final _goesOn = RegExp(
+  r'\s*[(\-–—:]?\s*(?:segue|continua|cont(?:inued|\.)|sigue|suite|fortsetzung)'
+  r'\s*\.*\)?\s*$',
+  caseSensitive: false,
+);
+
+/// Whether [title] is only the song of [before] that goes on.
+bool goesOn(SongTitle title, SongTitle before) {
+  String key(String text) => text.toLowerCase().replaceAll(_goesOn, '').trim();
+  final same = key(title.text) == key(before.text);
+  return same &&
+      (_goesOn.hasMatch(title.text) ||
+          title.number != null && title.number == before.number);
 }
 
 /// Pages up to which a file may be a single song, printed large or as a score.
@@ -379,10 +411,17 @@ List<_Candidate> _numbered(
     final up = _goingUp(some);
     if (up.length > best.length) best = up;
   }
+  // Some pages of a book, photographed: each song starts on its own.
+  final pages = {for (final c in candidates) c.line.page};
+  final onTop = {
+    for (final c in best)
+      if (c.firstOfPage) c.line.page,
+  };
+  if (onTop.length >= 2 && onTop.length >= pages.length * 0.7) return best;
   if (best.length == 2) {
-    // A leaflet: 1 and 2, both written large or in capitals.
+    // A leaflet, or one page of a book: both written large or in capitals.
     final [first, second] = best;
-    return first.number == 1 && second.number == 2 ? best : const [];
+    return second.number == first.number! + 1 ? best : const [];
   }
   if (best.length < 2) return const [];
   // Most numbers follow one another, or they are dates and verses.

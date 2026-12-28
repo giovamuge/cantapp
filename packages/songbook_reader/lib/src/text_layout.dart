@@ -4,7 +4,7 @@
 library;
 
 import 'package:song_format/song_format.dart'
-    show isChordLine, nearestSyllable, readChordLine, sectionLabel;
+    show Chord, isChordLine, nearestSyllable, readChordLine, sectionLabel;
 
 import 'package:songbook_reader/src/page_columns.dart';
 import 'package:songbook_reader/src/staves.dart';
@@ -89,7 +89,39 @@ class ExtractedLine {
   final bool isMusic;
 
   bool get isBlank => text.trim().isEmpty;
+
+  /// The same line, with its letters as they are typed: joined ones, hidden
+  /// hyphens and accents on their own come from how it was printed.
+  ExtractedLine get wellWritten {
+    if (!_printed.hasMatch(text)) return this;
+    return ExtractedLine(
+      _asTyped(text),
+      page: page,
+      size: size,
+      bold: bold,
+      aside: _asTyped(aside),
+      scanned: scanned,
+      top: top,
+      bottom: bottom,
+      isMusic: isMusic,
+    );
+  }
 }
+
+const _joined = {
+  'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl', 'ﬅ': 'st', //
+  'ﬆ': 'st', '\u00AD': '', '\u200B': '', '\uFEFF': '',
+  'a\u0300': 'à', 'e\u0300': 'è', 'i\u0300': 'ì', 'o\u0300': 'ò',
+  'u\u0300': 'ù', 'a\u0301': 'á', 'e\u0301': 'é', 'i\u0301': 'í',
+  'o\u0301': 'ó', 'u\u0301': 'ú', 'E\u0300': 'È', 'A\u0300': 'À',
+  'O\u0300': 'Ò', 'I\u0300': 'Ì', 'U\u0300': 'Ù', 'E\u0301': 'É',
+  'n\u0303': 'ñ', 'a\u0308': 'ä', 'o\u0308': 'ö', 'u\u0308': 'ü',
+  'a\u0302': 'â', 'e\u0302': 'ê', 'i\u0302': 'î', 'o\u0302': 'ô',
+  'u\u0302': 'û', 'c\u0327': 'ç',
+};
+final _printed = RegExp(_joined.keys.join('|'));
+String _asTyped(String text) =>
+    text.replaceAllMapped(_printed, (m) => _joined[m[0]]!);
 
 double median(List<double> values) {
   if (values.isEmpty) return 0;
@@ -97,11 +129,13 @@ double median(List<double> values) {
   return sorted[sorted.length ~/ 2];
 }
 
-/// Lays out the [words] of one page, [height] tall and with this [look].
+/// Lays out the [words] of one page, or of two facing ones, [width] by
+/// [height] and with this [look].
 List<ExtractedLine> layoutPage(
   List<PositionedWord> words,
   int page, {
   bool scanned = false,
+  double width = 0,
   double height = 1,
   PageLook look = const PageLook(),
 }) {
@@ -115,8 +149,39 @@ List<ExtractedLine> layoutPage(
   ];
   final frame = (scanned: scanned, height: height, look: look);
   if (ws.isEmpty) return const [];
+  if (width > height * 1.15) {
+    if (spineOf(ws, width) case final spine?) {
+      return [
+        ..._layout(
+          [
+            for (final w in ws)
+              if (w.right <= spine) w,
+          ],
+          page,
+          frame,
+        ),
+        ExtractedLine('', page: page),
+        ..._layout(
+          [
+            for (final w in ws)
+              if (w.right > spine) w,
+          ],
+          page,
+          frame,
+        ),
+      ];
+    }
+  }
+  return _layout(ws, page, frame);
+}
+
+List<ExtractedLine> _layout(
+  List<PositionedWord> words,
+  int page,
+  _Frame frame,
+) {
   final lines = <ExtractedLine>[];
-  for (final column in readingOrder(ws)) {
+  for (final column in readingOrder(words)) {
     final next = _layoutColumn(column, page, frame);
     // A column may end in the middle of a verse, that goes on in the next.
     if (lines.isNotEmpty && RegExp(r'[.!?…)]\s*$').hasMatch(lines.last.text)) {
@@ -156,6 +221,8 @@ List<List<PositionedWord>> rowsOf(List<PositionedWord> words) {
   }
   return rows;
 }
+
+final _brackets = RegExp(r'\[([^\[\]]*)\]|[\[\]]');
 
 typedef _Frame = ({bool scanned, double height, PageLook look});
 
@@ -214,7 +281,14 @@ class _Row {
       text.write(' ' * ((column < least ? least : column) - text.length));
       starts.add(text.length);
       // Square brackets are kept for chords.
-      text.write(w.text.replaceAll('[', '(').replaceAll(']', ')'));
+      text.write(
+        w.text.replaceAllMapped(
+          _brackets,
+          (m) => Chord.tryParse(m[1] ?? '') != null
+              ? m[0]!
+              : m[0]!.replaceAll('[', '(').replaceAll(']', ')'),
+        ),
+      );
     }
     return _Row._(words, text.toString(), starts);
   }
@@ -447,7 +521,7 @@ List<PositionedWord> glyphsToWords(List<PositionedWord> glyphs) {
     if (word.isEmpty) return;
     words.add(
       PositionedWord(
-        word.map((g) => g.text).join(),
+        _oneAlphabet(word.map((g) => g.text).join()),
         word.first.left,
         word.map((g) => g.top).reduce((a, b) => a < b ? a : b),
         word.map((g) => g.right).reduce((a, b) => a > b ? a : b),
@@ -497,10 +571,20 @@ const _lookAlikes = {
 
 /// What the eye took for another alphabet, in ours: "Miь" is "Mib". Letters
 /// that look like none of ours are dropped.
-String latin(String text) => text.replaceAllMapped(
-  RegExp(r'[\p{Script=Cyrillic}\p{Script=Greek}]', unicode: true),
-  (m) => _lookAlikes[m[0]] ?? '',
+String latin(String text) =>
+    text.replaceAllMapped(_foreign, (m) => _lookAlikes[m[0]] ?? '');
+
+final _foreign = RegExp(
+  r'[\p{Script=Cyrillic}\p{Script=Greek}]',
+  unicode: true,
 );
+
+/// "Siь", a flat drawn with a letter of another alphabet among ours. A word
+/// all in that alphabet is left as it is.
+String _oneAlphabet(String word) =>
+    RegExp('[A-Za-z]').hasMatch(word) && _foreign.hasMatch(word)
+    ? word.replaceAllMapped(_foreign, (m) => _lookAlikes[m[0]] ?? m[0]!)
+    : word;
 
 /// Signs that only their own font can draw, such as notes: they mean nothing
 /// as text.

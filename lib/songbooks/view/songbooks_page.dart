@@ -51,17 +51,20 @@ class _Books extends StatelessWidget {
     return LoadSliver(
       isLoading: state.status == SongbooksStatus.loading,
       hasFailed: state.status == SongbooksStatus.failure,
-      sliver: state.songbooks.isEmpty
-          ? SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyState(
-                icon: CupertinoIcons.book,
-                title: context.l10n.songbooksEmptyTitle,
-                message: context.l10n.songbooksEmptyMessage,
-                action: const ImportButton(),
-              ),
-            )
-          : BookShelf(books: state.songbooks),
+      sliver: BookShelf(
+        books: state.songbooks,
+        empty: SliverFillRemaining(
+          hasScrollBody: false,
+          child: Arrival(
+            child: EmptyState(
+              icon: CupertinoIcons.book,
+              title: context.l10n.songbooksEmptyTitle,
+              message: context.l10n.songbooksEmptyMessage,
+              action: const ImportButton(),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -9,17 +9,115 @@ import 'package:go_router/go_router.dart';
 import 'package:library_repository/library_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Notebooks side by side, as many as fit.
-class BookShelf extends StatelessWidget {
-  const new({required this.books, super.key});
+/// Notebooks side by side, as many as fit. One that is deleted goes away
+/// before the eyes, and the others move up to take its place.
+class BookShelf extends StatefulWidget {
+  const new({required this.books, required this.empty, super.key});
 
   final List<Songbook> books;
 
+  /// A sliver, for when there are none.
+  final Widget empty;
+
+  @override
+  State<BookShelf> createState() => _BookShelfState();
+}
+
+class _BookShelfState extends State<BookShelf>
+    with SingleTickerProviderStateMixin {
   static const double _gap = Space.xl;
   static const _maxCover = 210.0;
 
+  /// Those on the shelf: a deleted one stays until its copy takes over.
+  late List<Songbook> _books = widget.books;
+
+  /// The place each had before the last deletion.
+  Map<int, int> _before = const {};
+
+  late final AnimationController _moving = AnimationController(
+    vsync: this,
+    duration: NotebookFarewell.duration,
+    value: 1,
+  );
+  late final Animation<double> _moved = _moving.drive(
+    CurveTween(curve: NotebookFarewell.makesRoom),
+  );
+
   @override
-  Widget build(BuildContext context) => SliverPadding(
+  void initState() {
+    super.initState();
+    BookOpening.away.addListener(_onAway);
+  }
+
+  @override
+  void didUpdateWidget(BookShelf old) {
+    super.didUpdateWidget(old);
+    if (identical(widget.books, old.books)) return;
+    if (_deleted.isEmpty) {
+      _books = widget.books;
+    } else {
+      _letGoAfterFrame();
+    }
+  }
+
+  Iterable<Songbook> get _deleted {
+    final left = {for (final book in widget.books) book.id};
+    return _books.where((book) => !left.contains(book.id));
+  }
+
+  void _onAway() {
+    if (_deleted.isNotEmpty) _letGoAfterFrame();
+  }
+
+  void _letGoAfterFrame() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => _letGo());
+
+  /// The copy of a deleted notebook comes in the very frame that takes the
+  /// notebook away.
+  void _letGo() {
+    if (!mounted) return;
+    final deleted = _deleted.toList();
+    // Deleted from inside: first it closes and comes back to its place.
+    if (deleted.isEmpty ||
+        deleted.any((book) => book.id == BookOpening.away.value)) {
+      return;
+    }
+    final seen =
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled;
+    if (seen) {
+      final screen = Offset.zero & MediaQuery.sizeOf(context);
+      for (final book in deleted) {
+        final place = BookOpening.places[book.id]?.call();
+        if (place == null || !place.overlaps(screen)) continue;
+        NotebookFarewell.play(
+          context,
+          songbookId: book.id,
+          title: book.title,
+          songsLabel: context.l10n.songCount(book.songCount),
+          place: place,
+        );
+      }
+    }
+    setState(() {
+      _before = {for (final (i, book) in _books.indexed) book.id: i};
+      _books = widget.books;
+    });
+    if (seen) _moving.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    BookOpening.away.removeListener(_onAway);
+    _moving.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _books.isEmpty ? widget.empty : _shelf();
+
+  Widget _shelf() => SliverPadding(
     padding: const EdgeInsets.symmetric(horizontal: Space.page),
     sliver: SliverLayoutBuilder(
       builder: (context, constraints) {
@@ -37,20 +135,70 @@ class BookShelf extends StatelessWidget {
             mainAxisExtent:
                 cover / NotebookCover.aspectRatio + NotebookCover.ribbon,
           ),
-          itemCount: books.length,
-          itemBuilder: (context, i) =>
-              _ShelfBook(key: ValueKey(books[i].id), book: books[i]),
+          itemCount: _books.length,
+          itemBuilder: (context, i) => _ShelfBook(
+            key: ValueKey(_books[i].id),
+            book: _books[i],
+            move: _MoveUp(
+              _moved,
+              from: _before[_books[i].id] ?? i,
+              to: i,
+              columns: columns,
+              gap: _gap,
+            ),
+          ),
         );
       },
     ),
   );
 }
 
+/// Paints a notebook on its way from the place it had to the one it has.
+class _MoveUp extends FlowDelegate {
+  new(
+    this.moved, {
+    required this.from,
+    required this.to,
+    required this.columns,
+    required this.gap,
+  }) : super(repaint: from == to ? null : moved);
+
+  final Animation<double> moved;
+  final int from;
+  final int to;
+  final int columns;
+  final double gap;
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final left = 1 - moved.value;
+    final across = from % columns - to % columns;
+    final down = from ~/ columns - to ~/ columns;
+    context.paintChild(
+      0,
+      transform: Matrix4.translationValues(
+        across * (context.size.width + gap) * left,
+        down * (context.size.height + gap) * left,
+        0,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MoveUp old) =>
+      old.moved != moved ||
+      old.from != from ||
+      old.to != to ||
+      old.columns != columns ||
+      old.gap != gap;
+}
+
 /// A notebook in its place; the place stays empty while it is open or raised
 /// over its menu.
 class _ShelfBook extends StatefulWidget {
-  const new({super.key, required this.book});
+  const new({super.key, required this.book, required this.move});
   final Songbook book;
+  final _MoveUp move;
 
   @override
   State<_ShelfBook> createState() => _ShelfBookState();
@@ -148,7 +296,13 @@ class _ShelfBookState extends State<_ShelfBook> {
     );
     return ValueListenableBuilder(
       valueListenable: BookOpening.away,
-      child: cover,
+      // Unwrapped: the cover is a layer of its own.
+      // Unclipped: its shadow goes past its place.
+      child: Flow.unwrapped(
+        delegate: widget.move,
+        clipBehavior: Clip.none,
+        children: [cover],
+      ),
       builder: (_, away, child) => Visibility(
         visible: away != _id && !_raised,
         maintainState: true,

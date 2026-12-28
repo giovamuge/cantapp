@@ -17,6 +17,7 @@ export 'src/menu.dart';
 export 'src/message.dart';
 export 'src/motion.dart';
 export 'src/notebook_cover.dart';
+export 'src/notebook_farewell.dart';
 export 'src/page.dart';
 export 'src/pressable.dart';
 export 'src/progress.dart';

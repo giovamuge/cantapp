@@ -52,10 +52,15 @@ class SongbookCubit extends Cubit<SongbookState> {
   }
 
   Future<void> delete() async {
+    // The page keeps what it shows while it closes.
+    _songbook.pause();
+    _songs.pause();
     try {
       await _libraryRepository.deleteSongbook(songbookId);
       emit(state.copyWith(status: SongbookStatus.deleted));
     } on Exception catch (error, stackTrace) {
+      _songbook.resume();
+      _songs.resume();
       _onError(error, stackTrace);
     }
   }

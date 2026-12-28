@@ -417,7 +417,176 @@ void main() {
       await arrive();
       await tester.tap(find.byType(CupertinoDialogAction).last);
       await arrive();
+      await arrive();
+      await arrive();
       expect(cover, findsNothing);
+      await dispose(tester);
+    });
+
+    testWidgets('a deleted songbook goes away, the next takes its place', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        for (final title in ['Uno', 'Due']) {
+          await library.addSongbook(
+            title: title,
+            kind: SourceKind.text,
+            songs: const [NewSong(title: 'Ponte', body: 'Uno')],
+          );
+        }
+      });
+      await tester.pumpWidget(app());
+      Future<void> arrive() async {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+          await settle(tester);
+        }
+      }
+
+      await arrive();
+      await tester.tap(find.byIcon(CupertinoIcons.book_fill));
+      await arrive();
+      final covers = find.byType(NotebookCover);
+      final books = tester.widgetList<NotebookCover>(covers).toList();
+      final first = tester.getRect(covers.first);
+      final second = tester.getRect(covers.last);
+      expect(first, isNot(second));
+
+      await tester.runAsync(
+        () => library.deleteSongbook(books.first.songbookId),
+      );
+      // Never a frame without it, until its copy is there.
+      final farewell = find.byWidgetPredicate(
+        (w) => w is NotebookCover && w.part == NotebookPart.block,
+      );
+      for (var i = 0; i < 20 && farewell.evaluate().isEmpty; i++) {
+        expect(covers, findsNWidgets(2));
+        await settle(tester);
+      }
+      expect(tester.getRect(farewell), first);
+      final next = find.byWidgetPredicate(
+        (w) =>
+            w is NotebookCover &&
+            w.part == NotebookPart.whole &&
+            w.songbookId == books.last.songbookId,
+      );
+      // The other waits, then takes the place that was left.
+      expect(tester.getRect(next), second);
+
+      final work = <String>[];
+      debugOnRebuildDirtyWidget = (element, _) =>
+          work.add('${element.widget.runtimeType}');
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      for (var i = 0; i < 150; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      debugOnRebuildDirtyWidget = null;
+      expect(work, isEmpty, reason: 'it only paints');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(farewell, findsNothing);
+      expect(tester.getRect(next), first);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await dispose(tester);
+    });
+
+    testWidgets('an opening notebook never shows a strip beside its page', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        for (final title in ['Uno', 'Due']) {
+          await library.addSongbook(
+            title: title,
+            kind: SourceKind.text,
+            songs: const [NewSong(title: 'Ponte', body: 'Uno')],
+          );
+        }
+      });
+      await tester.pumpWidget(app());
+      Future<void> arrive() async {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+          await settle(tester);
+        }
+      }
+
+      await arrive();
+      await tester.tap(find.byIcon(CupertinoIcons.book_fill));
+      await arrive();
+      final covers = find.byType(NotebookCover);
+      // Its shadow is wider than its place.
+      final place = find.ancestor(of: covers.last, matching: find.byType(Flow));
+      expect(tester.widget<Flow>(place.first).clipBehavior, Clip.none);
+
+      // The one on the right has the longest way to go.
+      await tester.tap(covers.last);
+      await tester.pump();
+      final lining = find.byType(NotebookLining);
+      var seen = 0;
+      Future<void> watch() async {
+        for (var i = 0; i < 90; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          if (lining.evaluate().isEmpty) continue;
+          seen++;
+          expect(tester.getRect(lining).right, lessThan(0.5));
+        }
+      }
+
+      await watch();
+      expect(seen, greaterThan(10));
+      await arrive();
+      seen = 0;
+      await tester.tap(find.byIcon(CupertinoIcons.chevron_back).last);
+      await tester.pump();
+      await watch();
+      expect(seen, greaterThan(10));
+      await arrive();
+      await dispose(tester);
+    });
+
+    testWidgets('a songbook deleted from inside closes, then goes away', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => library.addSongbook(
+          title: 'Canti',
+          kind: SourceKind.text,
+          songs: const [NewSong(title: 'Ponte', body: 'Uno')],
+        ),
+      );
+      await tester.pumpWidget(app());
+      Future<void> arrive() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+          await settle(tester);
+        }
+      }
+
+      await arrive();
+      await tester.tap(find.byIcon(CupertinoIcons.book_fill));
+      await arrive();
+      final place = tester.getRect(find.byType(NotebookCover));
+      await tester.tap(find.byType(NotebookCover));
+      await arrive();
+      expect(find.byType(SongbookPage), findsOneWidget);
+      await tester.tap(find.byIcon(CupertinoIcons.ellipsis).last);
+      await arrive();
+      await tester.tap(find.text('Elimina'));
+      await arrive();
+      await tester.tap(find.byType(CupertinoDialogAction).last);
+      final farewell = find.byWidgetPredicate(
+        (w) => w is NotebookCover && w.part == NotebookPart.block,
+      );
+      for (var i = 0; i < 120 && farewell.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await settle(tester);
+      }
+      expect(find.byType(SongbookPage), findsNothing);
+      expect(tester.getRect(farewell), place);
+      await arrive();
+      await arrive();
+      expect(find.byType(NotebookCover), findsNothing);
+      expect(find.text('Aggiungi un libretto'), findsWidgets);
       await dispose(tester);
     });
 

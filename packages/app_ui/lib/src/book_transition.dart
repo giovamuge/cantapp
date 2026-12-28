@@ -274,13 +274,17 @@ class _OpeningBook extends StatelessWidget {
   final List<ui.Image> Function(BuildContext) leaves;
   final Widget child;
 
-  /// One movement: every edge goes straight from its place on the shelf to
-  /// the edge of the screen, while the cover turns.
+  /// Every edge goes straight from its place on the shelf to the edge of the
+  /// screen, while the cover turns.
   static const _grow = Interval(
     0,
     shrinksFrom,
     curve: Cubic(0.35, 0.1, 0.3, 1),
   );
+
+  /// The spine gets there first, before the cover is upright: past that the
+  /// inside of the cover would be seen beside the page, as a pale strip.
+  static const _slide = Interval(0, 0.38, curve: Cubic(0.35, 0.1, 0.3, 1));
 
   /// Above this point the notebook fills the screen.
   static const shrinksFrom = 0.68;
@@ -325,7 +329,14 @@ class _OpeningBook extends StatelessWidget {
         final grow = moving ? _grow.transform(t) : 1.0;
         final turn = moving ? _turn.transform(t) : 1.0;
         final leaf = moving ? _leafAt(t, _leafCount - 1) : 1.0;
-        final page = Rect.lerp(place, screen, grow)!;
+        final slide = moving ? _slide.transform(t) : 1.0;
+        final open = Rect.lerp(place, screen, grow)!;
+        final page = Rect.fromLTRB(
+          place.left * (1 - slide),
+          open.top,
+          open.right,
+          open.bottom,
+        );
         final scale = page.width / screen.width;
         final radius = Radius.circular(
           12 * (1 - grow) / (scale == 0 ? 1 : scale),

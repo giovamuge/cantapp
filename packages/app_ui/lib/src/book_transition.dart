@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_ui/src/arriving_controls.dart';
+import 'package:app_ui/src/back_edge.dart';
 import 'package:app_ui/src/book_paper.dart';
 import 'package:app_ui/src/leaf.dart';
 import 'package:app_ui/src/notebook_cover.dart';
@@ -47,8 +48,8 @@ class BookOpening {
 
 /// A page that opens as the notebook it comes from: the cover grows to fill
 /// the screen while it turns on its spine, and the page is what lies inside.
-/// Going back closes it and puts it back in its place. Without an [opening]
-/// (a link, an import just finished) and for the back swipe it is an
+/// Going back closes it and puts it back in its place; the back swipe turns
+/// its last leaf under the finger. Without an [opening] (a link) it is an
 /// ordinary page of the platform.
 class BookPage extends Page<void> {
   const new({super.key, required this.child, this.opening});
@@ -87,7 +88,7 @@ abstract final class _Leaves {
 }
 
 class _BookRoute extends PageRoute<void>
-    with MaterialRouteTransitionMixin<void> {
+    with MaterialRouteTransitionMixin<void>, BackEdgeRoute<void> {
   new(BookPage page) : _opening = page.opening, super(settings: page);
 
   final BookOpening? _opening;
@@ -123,6 +124,22 @@ class _BookRoute extends PageRoute<void>
   @override
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) =>
       _opening == null && super.canTransitionFrom(previousRoute);
+
+  bool get _isBook => _opening?.from != null;
+
+  /// The swipe of the platform would slide a page: here a notebook closes.
+  @override
+  bool get popGestureEnabled => !_isBook && super.popGestureEnabled;
+
+  @override
+  void onHeld() {
+    _located = false;
+    _locate();
+  }
+
+  @override
+  double followFinger(double across) =>
+      _OpeningBook.lastLeafAt(leafFollowing(across));
 
   @override
   void install() {
@@ -171,16 +188,15 @@ class _BookRoute extends PageRoute<void>
     // The first frame is laid out offstage, with the animation reported as
     // finished: taking it for real, the tab bar would jump away and back.
     if (offstage || animation!.isDismissed) return;
-    // During a back swipe the page slides off: the notebook is on the shelf.
-    if (!_located && animation!.status == AnimationStatus.reverse) _locate();
-    BookOpening.away.value = popGestureInProgress ? null : _opening!.songbookId;
-    BookOpening.progress.value = popGestureInProgress ? 0 : animation!.value;
+    if (!_located) _locate();
+    BookOpening.away.value = _opening!.songbookId;
+    BookOpening.progress.value = animation!.value;
   }
 
   /// Whether the way back is known. A shelf never shown before, as after an
   /// import, takes some frames to fill; the place matters only once the
   /// notebook, closing, begins to shrink.
-  var _located = false;
+  var _located = true;
 
   void _locate() {
     final from = _opening!.from;
@@ -216,8 +232,7 @@ class _BookRoute extends PageRoute<void>
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final opening = _opening;
-    if (opening == null) {
+    if (!_isBook) {
       return super.buildTransitions(
         context,
         animation,
@@ -225,22 +240,16 @@ class _BookRoute extends PageRoute<void>
         child,
       );
     }
-    final place = _placeScreen == MediaQuery.sizeOf(context)
-        ? _place
-        : null; // Rotated meanwhile.
-    final asBook = place != null && !popGestureInProgress;
-    // Same tree either way, so the page keeps its state when a swipe begins.
-    return super.buildTransitions(
+    return whenCovered(
       context,
-      asBook ? kAlwaysCompleteAnimation : animation,
       secondaryAnimation,
       _OpeningBook(
         offstage: offstage,
-        animation: asBook ? animation : kAlwaysCompleteAnimation,
-        place: place ?? Rect.zero,
-        opening: opening,
+        animation: animation,
+        place: _place!,
+        opening: _opening!,
         leaves: _Leaves.of,
-        child: child,
+        child: BackEdge(route: this, child: child),
       ),
     );
   }
@@ -280,7 +289,13 @@ class _OpeningBook extends StatelessWidget {
   /// The pages run after the cover, one behind the other.
   static const _leafCount = 2;
   static double _leafAt(double t, int i) =>
-      ((t - 0.30 - i * 0.16) / 0.54).clamp(0, 1);
+      ((t - _leafFrom(i)) / _leafTime).clamp(0, 1);
+  static double _leafFrom(int i) => 0.30 + i * 0.16;
+  static const _leafTime = 0.54;
+
+  /// When the last leaf, the first to turn back, is at [leaf].
+  static double lastLeafAt(double leaf) =>
+      _leafFrom(_leafCount - 1) + leaf * _leafTime;
 
   /// Past the vertical: a cover lies flat on its back.
   static const double _openAngle = math.pi * 0.86;
@@ -342,9 +357,11 @@ class _OpeningBook extends StatelessWidget {
                   ),
                 ),
               ),
-            ] else ...const [SizedBox.shrink(), SizedBox.shrink()],
-            // The page, laid out once at full size and only scaled.
+            ],
+            // The page, laid out once at full size and only scaled. The key
+            // keeps its state while what surrounds it comes and goes.
             Transform(
+              key: const ValueKey('page'),
               transform: Matrix4.identity()
                 ..translateByDouble(page.left, page.top, 0, 1)
                 ..scaleByDouble(scale, scale, 1, 1),

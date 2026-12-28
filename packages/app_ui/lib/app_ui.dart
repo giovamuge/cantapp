@@ -4,6 +4,7 @@ library;
 export 'src/app_sheet.dart';
 export 'src/arrival.dart';
 export 'src/arriving_controls.dart';
+export 'src/back_edge.dart';
 export 'src/book_paper.dart';
 export 'src/book_transition.dart';
 export 'src/glass.dart';

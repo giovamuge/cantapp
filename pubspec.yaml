@@ -12,7 +12,7 @@ dependencies:
     path: packages/app_ui
   bloc: ^9.2.3
   bloc_concurrency: ^0.3.2
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   cupertino_ui: ^1.1.0
   drift_flutter: ^0.3.1
   equatable: ^3.0.0

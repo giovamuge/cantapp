@@ -15,8 +15,16 @@ void main() {
       expect(Chord.tryParse('Asus4'), const Chord(root: 9, suffix: 'sus4'));
     });
 
+    test('reads the German H and changes written after the number', () {
+      expect(Chord.tryParse('Hm7'), const Chord(root: 11, suffix: 'm7'));
+      for (final name in ['La-7/5b', 'Do7/9b', 'Dm(maj7)', 'Am7b5']) {
+        expect(Chord.tryParse(name), isNotNull, reason: name);
+      }
+    });
+
     test('rejects words', () {
       for (final w in [
+        'Solo',
         'Mia',
         'Cosa',
         'Dove',

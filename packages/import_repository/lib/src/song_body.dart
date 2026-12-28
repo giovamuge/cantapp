@@ -32,8 +32,9 @@ Set<String> wordsOf(List<ExtractedLine> lines) => {
       m.group(0)!.toLowerCase(),
 };
 
-/// The author, when it is written under the title, and the words.
-({String? artist, String body}) songBody(
+/// The author and the key, when they are written under the title, and the
+/// words.
+({String? artist, String? key, String body}) songBody(
   List<ExtractedLine> content, {
   required Set<String> words,
 }) {
@@ -49,13 +50,106 @@ Set<String> wordsOf(List<ExtractedLine> lines) => {
         .replaceAll(RegExp(r'^\(|\)$'), '');
   }
   final marked = _markChorus(_turnPages(lines));
+  final key = _takeNotes(marked);
+  _chordsInWords(marked);
+  _chordsAside(marked);
   final text = chordsOverLyricsToChordPro(
     [
       for (final line in marked)
         ..._withReminder(_joinSyllables(line, words).replaceAll(_elision, '')),
     ].join('\n'),
   );
-  return (artist: artist, body: text.trim());
+  return (artist: artist, key: key, body: _inEnglish(text.trim()));
+}
+
+final _keyNote = RegExp(
+  r'^\s*(?:tonalit[àa]|tono|key|tonart|tonalidad)\s*[:=]\s*(\S+)\s*$',
+  caseSensitive: false,
+);
+
+/// "Capo 2", "Tempo: 4/4": for who plays, not to be sung.
+final _note = RegExp(
+  r'^\s*(?:capo(?:tasto|traste|dastre)?|tempo|bpm|ritmo|rhythm)\s*'
+  r'(?:[:=]\s*\S|(?=\d|[IVX]+\b)).{0,30}$',
+  caseSensitive: false,
+);
+
+/// Makes notes of the lines under the title that are for who plays. Returns
+/// the key, when one of them says it.
+String? _takeNotes(List<String> lines) {
+  String? key;
+  var written = 0;
+  for (var i = 0; i < lines.length && written < 6; i++) {
+    if (lines[i].trim().isEmpty) continue;
+    written++;
+    final chord = Chord.tryParse(_keyNote.firstMatch(lines[i])?.group(1) ?? '');
+    if (chord != null) {
+      key = _nameOf(chord);
+    } else if (!_note.hasMatch(lines[i])) {
+      continue;
+    }
+    lines[i] = '{c: ${lines[i].trim().replaceAll(RegExp(r'\s+'), ' ')}}';
+  }
+  return key;
+}
+
+String _nameOf(Chord chord) {
+  final name = Chord.noteName(
+    chord.root,
+    Notation.english,
+    preferFlats: Chord.preferFlatsFor(chord.root, minor: chord.isMinor),
+  );
+  return chord.isMinor ? '${name}m' : name;
+}
+
+final _inBrackets = RegExp(r'\(([^()\s]{1,12})\)');
+
+/// "(Do)Cammino sulla (Sol)strada": the chords stand in the words. Once could
+/// be an echo, "(la)"; many different ones are chords.
+void _chordsInWords(List<String> lines) {
+  final found = [
+    for (final line in lines)
+      if (!line.startsWith('{') && !isChordLine(line))
+        for (final m in _inBrackets.allMatches(line))
+          if (Chord.tryParse(m[1]!) != null) m[1]!,
+  ];
+  if (found.length < 3 || found.toSet().length < 2) return;
+  for (final (i, line) in lines.indexed) {
+    if (line.startsWith('{') || isChordLine(line)) continue;
+    lines[i] = line.replaceAllMapped(
+      _inBrackets,
+      (m) => Chord.tryParse(m[1]!) == null ? m[0]! : '[${m[1]}]',
+    );
+  }
+}
+
+final _aside = RegExp(r'^(\s*\S+ .*?\S)\s{3,}(\S.*)$');
+
+/// The chords of every line written at its right: nothing says on which words
+/// they fall, so they stay after them.
+void _chordsAside(List<String> lines) {
+  final found = <int, String>{};
+  for (final (i, line) in lines.indexed) {
+    if (line.startsWith('{') || line.contains('[') || isChordLine(line)) {
+      continue;
+    }
+    final m = _aside.firstMatch(line);
+    final chords = m == null ? null : readChordLine(m[2]!, named: true);
+    if (chords == null || readChordLine(m![1]!.split(' ').last) != null) {
+      continue;
+    }
+    found[i] = '${m[1]} ${chords.map((c) => '[${c.name}]').join(' ')}';
+  }
+  if (found.length < 3) return;
+  found.forEach((i, line) => lines[i] = line);
+}
+
+final _germanRoot = RegExp(r'(?<=[\[/])([BH])(?=[^\[\]]*\])(?![b♭])');
+
+/// In German H is the note called B elsewhere, and B is a B flat.
+String _inEnglish(String body) {
+  if (!RegExp(r'\[(?:[^\]]*/)?H[^\]]*\]').hasMatch(body)) return body;
+  return body.replaceAllMapped(_germanRoot, (m) => m[1] == 'H' ? 'B' : 'Bb');
 }
 
 /// A verse that ends with the page: the next one is another verse.

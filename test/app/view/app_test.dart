@@ -417,73 +417,280 @@ void main() {
       await arrive();
       await tester.tap(find.byType(CupertinoDialogAction).last);
       await arrive();
+      await arrive();
+      await arrive();
       expect(cover, findsNothing);
       await dispose(tester);
     });
 
-    testWidgets('swiping back from a song turns the sheet under the finger', (
+    testWidgets('a deleted songbook goes away, the next takes its place', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-      addTearDown(tester.view.reset);
-      await tester.runAsync(
-        () => library.addSongbook(
-          title: 'Canti',
-          kind: SourceKind.text,
-          songs: const [
-            NewSong(number: '22', title: 'Ponte', body: 'Ci vediamo'),
-          ],
-        ),
-      );
+      await tester.runAsync(() async {
+        for (final title in ['Uno', 'Due']) {
+          await library.addSongbook(
+            title: title,
+            kind: SourceKind.text,
+            songs: const [NewSong(title: 'Ponte', body: 'Uno')],
+          );
+        }
+      });
       await tester.pumpWidget(app());
       Future<void> arrive() async {
-        for (var i = 0; i < 12; i++) {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
           await settle(tester);
-          await tester.pump(const Duration(milliseconds: 150));
         }
       }
 
       await arrive();
       await tester.tap(find.byIcon(CupertinoIcons.book_fill));
       await arrive();
-      await tester.tap(find.byType(NotebookCover));
-      await arrive();
-      await tester.tap(find.text('Ponte'));
-      await arrive();
-      final turn = ModalRoute.of(tester.element(find.byType(SongPage)))!
-          .animation!;
+      final covers = find.byType(NotebookCover);
+      final books = tester.widgetList<NotebookCover>(covers).toList();
+      final first = tester.getRect(covers.first);
+      final second = tester.getRect(covers.last);
+      expect(first, isNot(second));
 
-      Future<TestGesture> swipe(double distance) async {
-        final finger = await tester.startGesture(const Offset(4, 400));
-        for (var x = 0.0; x < distance; x += 20) {
-          await finger.moveBy(const Offset(20, 0));
-          await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => library.deleteSongbook(books.first.songbookId),
+      );
+      // Never a frame without it, until its copy is there.
+      final farewell = find.byWidgetPredicate(
+        (w) => w is NotebookCover && w.part == NotebookPart.block,
+      );
+      for (var i = 0; i < 20 && farewell.evaluate().isEmpty; i++) {
+        expect(covers, findsNWidgets(2));
+        await settle(tester);
+      }
+      expect(tester.getRect(farewell), first);
+      final next = find.byWidgetPredicate(
+        (w) =>
+            w is NotebookCover &&
+            w.part == NotebookPart.whole &&
+            w.songbookId == books.last.songbookId,
+      );
+      // The other waits, then takes the place that was left.
+      expect(tester.getRect(next), second);
+
+      final work = <String>[];
+      debugOnRebuildDirtyWidget = (element, _) =>
+          work.add('${element.widget.runtimeType}');
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      for (var i = 0; i < 150; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      debugOnRebuildDirtyWidget = null;
+      expect(work, isEmpty, reason: 'it only paints');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(farewell, findsNothing);
+      expect(tester.getRect(next), first);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await dispose(tester);
+    });
+
+    testWidgets('an opening notebook never shows a strip beside its page', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        for (final title in ['Uno', 'Due']) {
+          await library.addSongbook(
+            title: title,
+            kind: SourceKind.text,
+            songs: const [NewSong(title: 'Ponte', body: 'Uno')],
+          );
         }
-        return finger;
+      });
+      await tester.pumpWidget(app());
+      Future<void> arrive() async {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+          await settle(tester);
+        }
       }
 
-      // Its edge comes in with the finger, and the page stays if let go.
-      final short = await swipe(100);
-      expect(turn.value, closeTo(leafFollowing(80 / 390), 0.04));
-      expect(turn.value, lessThan(0.7));
-      await short.up();
       await arrive();
-      expect(turn.isCompleted, isTrue);
+      await tester.tap(find.byIcon(CupertinoIcons.book_fill));
+      await arrive();
+      final covers = find.byType(NotebookCover);
+      // Its shadow is wider than its place.
+      final place = find.ancestor(of: covers.last, matching: find.byType(Flow));
+      expect(tester.widget<Flow>(place.first).clipBehavior, Clip.none);
 
-      await (await swipe(300)).up();
+      // The one on the right has the longest way to go.
+      await tester.tap(covers.last);
       await tester.pump();
-      expect(turn.value, inExclusiveRange(0, 1));
+      final lining = find.byType(NotebookLining);
+      var seen = 0;
+      Future<void> watch() async {
+        for (var i = 0; i < 90; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          if (lining.evaluate().isEmpty) continue;
+          seen++;
+          expect(tester.getRect(lining).right, lessThan(0.5));
+        }
+      }
+
+      await watch();
+      expect(seen, greaterThan(10));
       await arrive();
-      expect(find.byType(SongPage), findsNothing);
-      expect(find.byType(SongbookPage), findsOneWidget);
-      expect(
-        tester
-            .state<NavigatorState>(find.byType(Navigator).first)
-            .userGestureInProgress,
-        isFalse,
-      );
+      seen = 0;
+      await tester.tap(find.byIcon(CupertinoIcons.chevron_back).last);
+      await tester.pump();
+      await watch();
+      expect(seen, greaterThan(10));
+      await arrive();
       await dispose(tester);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    });
+
+    testWidgets('a songbook deleted from inside closes, then goes away', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => library.addSongbook(
+          title: 'Canti',
+          kind: SourceKind.text,
+          songs: const [NewSong(title: 'Ponte', body: 'Uno')],
+        ),
+      );
+      await tester.pumpWidget(app());
+      Future<void> arrive() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+          await settle(tester);
+        }
+      }
+
+      await arrive();
+      await tester.tap(find.byIcon(CupertinoIcons.book_fill));
+      await arrive();
+      final place = tester.getRect(find.byType(NotebookCover));
+      await tester.tap(find.byType(NotebookCover));
+      await arrive();
+      expect(find.byType(SongbookPage), findsOneWidget);
+      await tester.tap(find.byIcon(CupertinoIcons.ellipsis).last);
+      await arrive();
+      await tester.tap(find.text('Elimina'));
+      await arrive();
+      await tester.tap(find.byType(CupertinoDialogAction).last);
+      final farewell = find.byWidgetPredicate(
+        (w) => w is NotebookCover && w.part == NotebookPart.block,
+      );
+      for (var i = 0; i < 120 && farewell.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await settle(tester);
+      }
+      expect(find.byType(SongbookPage), findsNothing);
+      expect(tester.getRect(farewell), place);
+      await arrive();
+      await arrive();
+      expect(find.byType(NotebookCover), findsNothing);
+      expect(find.text('Aggiungi un libretto'), findsWidgets);
+      await dispose(tester);
+    });
+
+    testWidgets(
+      'swiping back from a song turns the sheet under the finger',
+      (tester) async {
+        tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+        addTearDown(tester.view.reset);
+        await tester.runAsync(
+          () => library.addSongbook(
+            title: 'Canti',
+            kind: SourceKind.text,
+            songs: const [
+              NewSong(number: '22', title: 'Ponte', body: 'Ci vediamo'),
+            ],
+          ),
+        );
+        await tester.pumpWidget(app());
+        Future<void> arrive() async {
+          for (var i = 0; i < 12; i++) {
+            await settle(tester);
+            await tester.pump(const Duration(milliseconds: 150));
+          }
+        }
+
+        await arrive();
+        await tester.tap(find.byIcon(CupertinoIcons.book_fill));
+        await arrive();
+        await tester.tap(find.byType(NotebookCover));
+        await arrive();
+        await tester.tap(find.text('Ponte'));
+        await arrive();
+        final turn = ModalRoute.of(tester.element(find.byType(SongPage)))!
+            .animation!;
+
+        Future<TestGesture> swipe(double distance) async {
+          final finger = await tester.startGesture(const Offset(4, 400));
+          for (var x = 0.0; x < distance; x += 20) {
+            await finger.moveBy(const Offset(20, 0));
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          return finger;
+        }
+
+        // Its edge comes in with the finger, and the page stays if let go.
+        final short = await swipe(100);
+        expect(turn.value, closeTo(leafFollowing(80 / 390), 0.04));
+        expect(turn.value, lessThan(0.7));
+        await short.up();
+        await arrive();
+        expect(turn.isCompleted, isTrue);
+
+        await (await swipe(300)).up();
+        await tester.pump();
+        expect(turn.value, inExclusiveRange(0, 1));
+        await arrive();
+        expect(find.byType(SongPage), findsNothing);
+        expect(find.byType(SongbookPage), findsOneWidget);
+        expect(
+          tester
+              .state<NavigatorState>(find.byType(Navigator).first)
+              .userGestureInProgress,
+          isFalse,
+        );
+
+        // The notebook closes the same way, and goes back on the shelf.
+        final book = ModalRoute.of(tester.element(find.byType(SongbookPage)))!
+            .animation!;
+        final page = tester.state(find.byType(BackEdge));
+        final little = await swipe(100);
+        expect(tester.state(find.byType(BackEdge)), same(page));
+        expect(book.value, inExclusiveRange(0.6, 0.95));
+        // The cover it closes with, over the one on the shelf.
+        expect(find.byType(NotebookLining), findsOneWidget);
+        expect(BookOpening.away.value, isNotNull);
+        await little.up();
+        await arrive();
+        expect(book.isCompleted, isTrue);
+        expect(find.byType(SongbookPage), findsOneWidget);
+
+        final place = BookOpening.places.values.single()!;
+        await (await swipe(300)).up();
+        await tester.pump();
+        expect(book.status, AnimationStatus.reverse);
+        expect(book.value, inExclusiveRange(0.4, 0.8));
+        var last = Rect.zero;
+        while (!book.isDismissed) {
+          await tester.pump(const Duration(milliseconds: 16));
+          if (book.value > 0) {
+            last = tester.getRect(find.byType(NotebookCover).last);
+          }
+        }
+        expect(last.center, offsetMoreOrLessEquals(place.center, epsilon: 6));
+        await arrive();
+        expect(find.byType(SongbookPage), findsNothing);
+        expect(BookOpening.away.value, isNull);
+        expect(BookOpening.progress.value, 0);
+        await dispose(tester);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
 
     testWidgets('a score is seen, its words only when asked', (tester) async {
       final id = await tester.runAsync(() async {

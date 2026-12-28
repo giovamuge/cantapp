@@ -73,7 +73,7 @@ class PageScannerPlugin :
             )
             "scan" -> scan(result)
             "photosToPdf" -> photosToPdf((call.arguments as? List<*>).orEmpty().filterIsInstance<String>(), result)
-            "readWords" -> readWords(call.arguments as String, result)
+            "readLines" -> readLines(call.argument<String>("path")!!, call.argument<Int>("turns") ?: 0, result)
             else -> result.notImplemented()
         }
     }
@@ -113,29 +113,43 @@ class PageScannerPlugin :
         input.use { source -> target.outputStream().use { source.copyTo(it) } }
     }
 
-    private fun readWords(path: String, result: MethodChannel.Result) {
-        val image = runCatching { InputImage.fromFilePath(context, Uri.fromFile(File(path))) }.getOrNull()
-            ?: return result.error("failed", null, null)
+    /** The lines of an image that is turned clockwise by so many quarters. */
+    private fun readLines(path: String, turns: Int, result: MethodChannel.Result) {
+        thread {
+            val image = runCatching { turned(checkNotNull(upright(path)), -90f * turns) }.getOrNull()
+            main.post { if (image == null) result.error("failed", null, null) else readLines(image, result) }
+        }
+    }
+
+    private fun readLines(image: Bitmap, result: MethodChannel.Result) {
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        recognizer.process(image)
+        recognizer.process(InputImage.fromBitmap(image, 0))
             .addOnSuccessListener { text ->
-                val words = text.textBlocks.flatMap { it.lines }.flatMap { it.elements }
+                val lines = text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+                    line.cornerPoints?.let { corners ->
+                        mapOf(
+                            "corners" to corners.flatMap { listOf(it.x.toDouble(), it.y.toDouble()) },
+                            "words" to line.elements.mapNotNull { word ->
+                                word.boundingBox?.let {
+                                    mapOf(
+                                        "text" to word.text,
+                                        "left" to it.left.toDouble(),
+                                        "right" to it.right.toDouble(),
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
                 result.success(
-                    words.mapNotNull { word ->
-                        word.boundingBox?.let {
-                            mapOf(
-                                "text" to word.text,
-                                "left" to it.left.toDouble(),
-                                "top" to it.top.toDouble(),
-                                "right" to it.right.toDouble(),
-                                "bottom" to it.bottom.toDouble(),
-                            )
-                        }
-                    },
+                    mapOf("width" to image.width.toDouble(), "height" to image.height.toDouble(), "lines" to lines),
                 )
             }
             .addOnFailureListener { result.error("failed", null, null) }
-            .addOnCompleteListener { recognizer.close() }
+            .addOnCompleteListener {
+                recognizer.close()
+                image.recycle()
+            }
     }
 
     private fun photosToPdf(paths: List<String>, result: MethodChannel.Result) = background(result) { target ->
@@ -173,10 +187,15 @@ class PageScannerPlugin :
             ExifInterface.ORIENTATION_ROTATE_90 -> 90f
             ExifInterface.ORIENTATION_ROTATE_180 -> 180f
             ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> return photo
+            else -> 0f
         }
-        val turned = Matrix().apply { postRotate(degrees) }
-        return Bitmap.createBitmap(photo, 0, 0, photo.width, photo.height, turned, true)
+        return turned(photo, degrees)
+    }
+
+    private fun turned(image: Bitmap, degrees: Float): Bitmap {
+        if (degrees == 0f) return image
+        val turn = Matrix().apply { postRotate(degrees) }
+        return Bitmap.createBitmap(image, 0, 0, image.width, image.height, turn, true).also { image.recycle() }
     }
 
     private fun background(result: MethodChannel.Result, write: (File) -> Unit) {

@@ -29,7 +29,7 @@ class BookPaperTheme extends StatelessWidget {
 }
 
 /// What makes a sheet the right-hand page of an open book: the paper sinking
-/// into the fold on the left and the edges of the pages below on the right.
+/// into the fold on the left.
 class BookFold extends StatelessWidget {
   const new({super.key});
 
@@ -53,13 +53,6 @@ class BookFold extends StatelessWidget {
           stops: const [0, 0.22, 0.6, 1],
         ).createShader(fold),
     );
-    final edge = dark ? const Color(0xFFF3D9B8) : _shade;
-    for (var i = 0; i < 3; i++) {
-      canvas.drawRect(
-        Rect.fromLTWH(size.width - 1.5 - i * 2.5, 0, 0.7, size.height),
-        Paint()..color = edge.withValues(alpha: 0.22 - i * 0.06),
-      );
-    }
   }
 
   @override

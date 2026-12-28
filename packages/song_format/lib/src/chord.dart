@@ -73,7 +73,7 @@ const _italianFlat = [
 const _flatKeys = {5, 10, 3, 8, 1}; // F, Bb, Eb, Ab, Db
 
 const _naturals = <String, int>{
-  'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11,
+  'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11, 'H': 11,
   // Italian names; longest first in the regex so "Sol" wins over "So".
   'DO': 0, 'RE': 2, 'MI': 4, 'FA': 5, 'SOL': 7, 'LA': 9, 'SI': 11,
 };
@@ -82,10 +82,10 @@ const _naturals = <String, int>{
 // Suffix: a restricted grammar of chord qualities, so that ordinary words
 // ("Cosa", "Dove") are not mistaken for chords.
 final _chordRegex = RegExp(
-  '^($_italianName|[A-G])'
+  '^($_italianName|[A-H])'
   '([#♯b♭]?)'
-  r'((?:maj|Maj|MAJ|min|m|M|-|dim|°|o|ø|aug|\+|sus|add|Δ|/?\d{1,2}|[#♯b♭](?=\d)|\((?:[#♯b♭]?\d{1,2}[,/]?)+\))*)'
-  '(?:/($_italianName|[A-G])([#♯b♭]?))?\$',
+  r'((?:maj|Maj|MAJ|min|m|M|-|dim|°|o|ø|aug|\+|sus|add|Δ|/?\d{1,2}(?:[#♯b♭](?!\d))?|[#♯b♭](?=\d)|\((?:maj|[#♯b♭])?(?:\d{1,2}[,/]?[#♯b♭]?)+\))*)'
+  '(?:/($_italianName|[A-H])([#♯b♭]?))?\$',
 );
 
 // Some books write minor chords and basses in small letters.
@@ -124,7 +124,10 @@ class Chord extends Equatable {
 
   static Chord? tryParse(String input) {
     final token = input.trim();
-    if (token.isEmpty || token.length > 14) return null;
+    // "Solo" is who plays, not a diminished chord.
+    if (token.isEmpty || token.length > 14 || token.toLowerCase() == 'solo') {
+      return null;
+    }
     final m = _chordRegex.firstMatch(token);
     if (m == null) return null;
     final rootName = m.group(1)!;

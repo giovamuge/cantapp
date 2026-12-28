@@ -49,6 +49,7 @@ flutter test                                    # app
 (cd packages/library_repository && dart test)   # un pacchetto; flutter test se usa Flutter
 (cd packages/library_database && dart run build_runner build)   # dopo ogni modifica alle tabelle
 flutter run
+flutter build apk --release -P dev=true --target-platform android-arm64   # "Cantapp Dev": prova Android senza le chiavi
 ```
 
 Due file restano fuori da git e servono a chi pubblica l'app:

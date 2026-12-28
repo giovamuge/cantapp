@@ -14,6 +14,51 @@ void main() {
       expect(lines.map((l) => l.text), ['Two [G]words']);
     });
 
+    group('two facing pages', () {
+      /// Six lines from [left], written down a page.
+      List<PositionedWord> column(double left, String name) => [
+        for (var i = 0; i < 6; i++)
+          for (var j = 0; j < 3; j++)
+            PositionedWord(
+              '$name$i$j',
+              left + j * 60,
+              i * 20,
+              left + j * 60 + 50,
+              i * 20 + 10,
+            ),
+      ];
+      final words = [...column(40, 'a'), ...column(540, 'b')];
+      List<String> read(List<PositionedWord> words, double height) => [
+        for (final l in layoutPage(words, 1, width: 800, height: height))
+          l.text.trim().split(' ').first,
+      ];
+
+      test('are read one after the other', () {
+        final names = read(words, 500);
+        expect(names.take(6), ['a00', 'a10', 'a20', 'a30', 'a40', 'a50']);
+        expect(names[6], isEmpty);
+        expect(names.skip(7).first, 'b00');
+      });
+
+      test('are one when a line goes across', () {
+        final title = [
+          ...words,
+          const PositionedWord('titolo', 200, 150, 600, 170),
+        ];
+        expect(spineOf(title, 800), isNull);
+        expect(spineOf(words, 800), closeTo(375, 30));
+      });
+    });
+
+    test('chords already in the words keep their brackets', () {
+      final lines = layoutPage(const [
+        PositionedWord('[Do]Cammino', 0, 0, 110, 10),
+        PositionedWord('[coro]', 120, 0, 180, 10),
+      ], 1);
+      expect(lines.single.text, startsWith('[Do]Cammino'));
+      expect(lines.single.text, endsWith('(coro)'));
+    });
+
     /// Rows [step] apart, of which those in [breaks] have [extra] above.
     List<String> page(
       List<String> rows, {

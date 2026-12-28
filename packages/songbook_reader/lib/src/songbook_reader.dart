@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
 import 'package:songbook_reader/src/pdf_glyphs.dart';
+import 'package:songbook_reader/src/photo_words.dart';
 import 'package:songbook_reader/src/staves.dart';
 import 'package:songbook_reader/src/text_layout.dart';
 
@@ -62,10 +63,14 @@ class SongbookReader {
     int index,
     String tempDir,
   ) async {
-    final (:letters, :isHidden, :height, :look) = await readGlyphs(doc, index);
+    final (:letters, :isHidden, :width, :height, :look) = await readGlyphs(
+      doc,
+      index,
+    );
     final written = layoutPage(
       glyphsToWords(letters),
       page.pageNumber,
+      width: width,
       height: height,
       look: look,
     );
@@ -113,7 +118,6 @@ class SongbookReader {
         file.path,
         page.pageNumber,
         scale: scale,
-        height: page.height,
         look: look,
       );
     } finally {
@@ -124,29 +128,25 @@ class SongbookReader {
 
   /// On-device OCR of a photo or scan.
   Future<ExtractedText> readImage(String path) async {
-    final (:look, :height) = await _lookAt(path);
+    final look = await _lookAt(path);
     return (
-      lines: await _recognize(path, 1, height: height, look: look),
+      lines: await _recognize(path, 1, look: look),
       pageCount: 1,
       scores: {if (look.staves.isNotEmpty) 1: look},
     );
   }
 
-  /// How a photo looks, and how tall it is in its own pixels.
-  Future<({PageLook look, double height})> _lookAt(String path) async {
-    var height = 1;
+  /// How a photo looks.
+  Future<PageLook> _lookAt(String path) async {
     final codec = await ui.instantiateImageCodecWithSize(
       await ui.ImmutableBuffer.fromFilePath(path),
-      getTargetSize: (width, intrinsicHeight) {
-        height = intrinsicHeight;
-        return const ui.TargetImageSize(width: staffImageWidth);
-      },
+      getTargetSize: (_, _) => const ui.TargetImageSize(width: staffImageWidth),
     );
     final image = (await codec.getNextFrame()).image;
     codec.dispose();
     try {
       final data = await image.toByteData();
-      final look = data == null
+      return data == null
           ? const PageLook()
           : PageLook.of(
               data.buffer.asUint8List(),
@@ -155,7 +155,6 @@ class SongbookReader {
               stride: image.width * 4,
               step: 4,
             );
-      return (look: look, height: height.toDouble());
     } finally {
       image.dispose();
     }
@@ -166,16 +165,17 @@ class SongbookReader {
   Future<List<ExtractedLine>> _recognize(
     String imagePath,
     int page, {
-    required double height,
     required PageLook look,
     double scale = 1,
   }) async {
-    final words = await _scanner.readWords(imagePath);
+    var read = await _scanner.readLines(imagePath);
+    final turns = turnsOf(read.lines);
+    if (turns != 0) read = await _scanner.readLines(imagePath, turns: turns);
     return layoutPage(
       [
-        for (final w in words)
+        for (final w in levelWords(read))
           PositionedWord(
-            latin(w.text),
+            w.text,
             w.left / scale,
             w.top / scale,
             w.right / scale,
@@ -184,8 +184,10 @@ class SongbookReader {
       ],
       page,
       scanned: true,
-      height: height,
-      look: look,
+      width: read.width / scale,
+      height: read.height / scale,
+      // Lying on a side, the staves are not where the words are.
+      look: turns == 0 ? look : const PageLook(),
     );
   }
 }

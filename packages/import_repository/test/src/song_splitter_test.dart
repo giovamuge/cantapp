@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:import_repository/src/models/models.dart';
 import 'package:import_repository/src/song_splitter.dart';
 import 'package:songbook_reader/songbook_reader.dart';
 
@@ -183,6 +184,90 @@ void main() {
       ], fallbackTitle: 'x');
       expect(songs, hasLength(10));
       expect(songs.first.pageStart, 2);
+    });
+  });
+
+  group('songs written in other ways', () {
+    const one = 'Cammino sulla strada nuova';
+    const two = 'e porto il pane alla mia casa';
+    SongDraft song(String text) =>
+        splitText('CAMMINO\n\n$text', fallbackTitle: 'x').single;
+
+    test('chords in round brackets among the words', () {
+      expect(
+        song('(Do)Cammino sulla (Sol)strada\ne porto il (La-)pane').body,
+        '[Do]Cammino sulla [Sol]strada\ne porto il [La-]pane',
+      );
+      // An echo is no chord.
+      expect(song('$one (la)\n$two').body, '$one (la)\n$two');
+    });
+
+    test('chords at the right of every line stay after it', () {
+      expect(
+        song('$one     Do Sol\n$two   La- Fa\n$one     Do Sol').body,
+        '$one [Do] [Sol]\n$two [La-] [Fa]\n$one [Do] [Sol]',
+      );
+    });
+
+    test('key, capo and time are notes, and the key is the written one', () {
+      final draft = song(
+        'Tonalità: Re\nCapo 2\nTempo: 4/4\n\nDo     Sol\n$one\n$two',
+      );
+      expect(draft.songKey, 'D');
+      expect(draft.body, startsWith('{c: Tonalità: Re}\n{c: Capo 2}\n'));
+      expect(song('$one\nTempo di gioia e di festa').body, contains('\nTempo'));
+    });
+
+    test('German names become the ones the app shows', () {
+      final body = song('G        B       Hm      H7/F#\n$one, $two').body;
+      expect(body, contains('[Bb]'));
+      expect(body, contains('[Bm]'));
+      expect(body, contains('[B7/F#]'));
+      expect(body, isNot(contains('H')));
+    });
+
+    test('joined letters are typed ones', () {
+      expect(
+        song('il ﬁglio dell’u\u00ADniverso').body,
+        'il figlio dell’universo',
+      );
+    });
+
+    test('a song that goes on is one, and no line of it is lost', () {
+      final songs = splitText(
+        '1. CAMMINO\n\n$one\n$two\n\f1. CAMMINO (segue)\n\n$one ancora\n$two\n'
+        '\f2. ALTRO\n\n$one\ne poi\n\f3. TERZO\n\n$one\ne qui',
+        fallbackTitle: 'x',
+      );
+      expect(songs.map((s) => s.title), ['Cammino', 'Altro', 'Terzo']);
+      expect(songs.first.body, startsWith('$one\n$two\n'));
+      expect(songs.first.body, endsWith('$one ancora\n$two'));
+      expect(songs.first.pageEnd, 2);
+    });
+
+    test('some pages of a book are as many songs', () {
+      final songs = splitText(
+        '19. CAMMINO\n\n$one\n$two\f58. INVoCHIAMO\n\n$two\n$one'
+        '\f118. TERZO CANTO\n\n$one\n$one',
+        fallbackTitle: 'x',
+      );
+      expect(songs.map((s) => s.number), ['19', '58', '118']);
+      // Verses with a number are not.
+      expect(
+        splitText(
+          'CAMMINO\n\n1. $one\n$two\f2. $two\n$one\f3. $one\n$two',
+          fallbackTitle: 'x',
+        ),
+        hasLength(1),
+      );
+    });
+
+    test('two songs on one page follow each other from any number', () {
+      final songs = splitText(
+        '11. CAMMINO\n\n$one\n$two\n\n12. ALTRO CANTO\n\n$two\n$one',
+        fallbackTitle: 'x',
+      );
+      expect(songs.map((s) => s.number), ['11', '12']);
     });
   });
 

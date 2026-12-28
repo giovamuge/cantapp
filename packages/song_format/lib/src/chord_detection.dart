@@ -21,12 +21,14 @@ String chordsOverLyricsToChordPro(String text) {
     final line = lines[i];
     if (!isChordLine(line)) {
       // "Intro: Do Sol Lam": a name, then a row of chords.
-      final label = inlineSectionLabel(line);
-      final rest = label == null ? '' : line.substring(label.end);
-      if (label != null && isChordLine(rest)) {
+      final label = inlineSectionLabel(line) ?? _anyLabel(line);
+      final chords = label == null
+          ? null
+          : readChordLine(line.substring(label.end), named: true);
+      if (label != null && chords != null) {
         out
           ..add('{c: ${label.label}}')
-          ..add(_merge(rest, ''));
+          ..add(_alone(line, chords));
       } else {
         out.add(_labelOrLine(line));
       }
@@ -41,7 +43,7 @@ String chordsOverLyricsToChordPro(String text) {
       i++;
     } else {
       // Chord-only line (intro, interlude).
-      out.add(_merge(line, ''));
+      out.add(_alone(line, readChordLine(line)!));
     }
   }
   return out.map(_tidy).join('\n');
@@ -52,6 +54,15 @@ String chordsOverLyricsToChordPro(String text) {
 String _tidy(String line) =>
     line.startsWith('{') ? line : line.trim().replaceAll(RegExp(' {2,}'), ' ');
 
+/// "Assolo:", whatever stands before a colon.
+({String label, int end})? _anyLabel(String line) {
+  final m = RegExp(
+    r'^\s*(\p{L}[\p{L}\d ]{1,20}):\s*(?=\S)',
+    unicode: true,
+  ).firstMatch(line);
+  return m == null ? null : (label: m.group(1)!, end: m.end);
+}
+
 String _labelOrLine(String line) {
   final m = sectionLabel.firstMatch(line);
   if (m == null) return line.trimRight();
@@ -59,8 +70,19 @@ String _labelOrLine(String line) {
 }
 
 /// Inserts each chord of [chordLine] into [lyric] at the same column.
-String _merge(String chordLine, String lyric) {
-  final placed = readChordLine(chordLine) ?? const [];
+String _merge(String chordLine, String lyric) =>
+    _place(readChordLine(chordLine) ?? const [], lyric);
+
+final _repeat = RegExp(
+  r'\(?(?:[x×]\s?\d|\d\s?(?:[x×]|v\.?|volte))\)?\s*$',
+  caseSensitive: false,
+);
+
+/// Chords with no words below, and how many times they are played.
+String _alone(String line, List<PlacedChord> chords) =>
+    '${_place(chords, '')} ${_repeat.stringMatch(line) ?? ''}'.trimRight();
+
+String _place(List<PlacedChord> placed, String lyric) {
   final buffer = StringBuffer();
   var cursor = 0;
   final base = lyric.trimRight();

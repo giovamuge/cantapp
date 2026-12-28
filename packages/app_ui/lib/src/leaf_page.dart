@@ -1,10 +1,9 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_ui/src/arriving_controls.dart';
+import 'package:app_ui/src/back_edge.dart';
 import 'package:app_ui/src/book_paper.dart';
 import 'package:app_ui/src/leaf.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,7 +40,7 @@ class LeafPage extends Page<void> {
 }
 
 class _LeafRoute extends PageRoute<void>
-    with MaterialRouteTransitionMixin<void> {
+    with MaterialRouteTransitionMixin<void>, BackEdgeRoute<void> {
   new(LeafPage page, this._pixelRatio)
     : _turn = page.turn,
       super(settings: page) {
@@ -88,46 +87,15 @@ class _LeafRoute extends PageRoute<void>
   @override
   bool get popGestureEnabled => _face.value == null && super.popGestureEnabled;
 
-  bool get _canTurnBack =>
-      isCurrent &&
-      !isFirst &&
-      animation!.isCompleted &&
-      popDisposition != RoutePopDisposition.doNotPop &&
-      !navigator!.userGestureInProgress;
+  @override
+  double followFinger(double across) => leafFollowing(across);
 
-  void _startTurningBack() => navigator!.didStartUserGesture();
-
-  /// The finger is [across] the page, from 0 at the fold to 1.
-  void _turnBack(double across) =>
-      controller!.value = leafFollowing(across).clamp(0.0, 0.999);
-
-  void _letGo({required bool back}) {
-    final navigator = this.navigator!;
-    final controller = this.controller!;
-    if (back && isCurrent) {
-      navigator.pop();
-      if (controller.isAnimating) {
-        controller.animateBack(
-          0,
-          duration: reverseTransitionDuration * (0.35 + controller.value),
-          curve: Curves.easeOutCubic,
-        );
-      }
-    } else {
-      controller.animateTo(
-        1,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOut,
-      );
-    }
-    if (!controller.isAnimating) return navigator.didStopUserGesture();
-    late final AnimationStatusListener stopped;
-    stopped = (_) {
-      controller.removeStatusListener(stopped);
-      navigator.didStopUserGesture();
-    };
-    controller.addStatusListener(stopped);
-  }
+  @override
+  void finishGoingBack() => controller!.animateBack(
+    0,
+    duration: reverseTransitionDuration * (0.35 + controller!.value),
+    curve: Curves.easeOutCubic,
+  );
 
   @override
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) =>
@@ -181,9 +149,8 @@ class _LeafRoute extends PageRoute<void>
         child,
       );
     }
-    return super.buildTransitions(
+    return whenCovered(
       context,
-      kAlwaysCompleteAnimation,
       secondaryAnimation,
       _Turning(
         offstage: offstage,
@@ -191,86 +158,10 @@ class _LeafRoute extends PageRoute<void>
         face: _face,
         departingTop: _turn?.departingTop,
         departing: _turn?.departing,
-        child: _BackEdge(route: this, child: child),
+        child: BackEdge(route: this, child: child),
       ),
     );
   }
-}
-
-/// The left edge, where a swipe takes hold of the sheet.
-class _BackEdge extends StatefulWidget {
-  const new({required this.route, required this.child});
-  final _LeafRoute route;
-  final Widget child;
-
-  @override
-  State<_BackEdge> createState() => _BackEdgeState();
-}
-
-class _BackEdgeState extends State<_BackEdge> {
-  /// As wide as the one of the platform.
-  static const _width = 20.0;
-
-  /// In widths of the page for each second.
-  static const _fling = 1.0;
-
-  late final _drag = HorizontalDragGestureRecognizer(debugOwner: this)
-    ..onStart = _start
-    ..onUpdate = _update
-    ..onEnd = ((details) => _end(details.velocity.pixelsPerSecond.dx))
-    ..onCancel = (() => _end(0));
-  bool _held = false;
-  double _across = 0;
-
-  void _start(DragStartDetails details) {
-    _held = true;
-    _across = 0;
-    widget.route._startTurningBack();
-  }
-
-  void _update(DragUpdateDetails details) {
-    _across += details.primaryDelta! / context.size!.width;
-    widget.route._turnBack(_across);
-  }
-
-  void _end(double velocity) {
-    if (!_held) return;
-    _held = false;
-    final speed = velocity / context.size!.width;
-    widget.route._letGo(back: speed.abs() > _fling ? speed > 0 : _across > 0.5);
-  }
-
-  @override
-  void dispose() {
-    _drag.dispose();
-    if (_held) {
-      final navigator = widget.route.navigator;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (navigator?.mounted ?? false) navigator!.didStopUserGesture();
-      });
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.passthrough,
-    children: [
-      widget.child,
-      Positioned(
-        left: 0,
-        top: 0,
-        bottom: 0,
-        width: math.max(_width, MediaQuery.paddingOf(context).left),
-        child: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: (event) {
-            if (widget.route._canTurnBack) _drag.addPointer(event);
-          },
-        ),
-      ),
-    ],
-  );
 }
 
 class _Turning extends StatelessWidget {

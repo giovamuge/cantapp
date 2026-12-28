@@ -44,6 +44,27 @@ class _Run {
   late final bool isLyrics = words.length >= 2 && !isChordLine(text);
 }
 
+/// Where two facing pages meet, on a sheet [width] wide: the widest strip near
+/// the middle that no word crosses.
+double? spineOf(List<PositionedWord> words, double width) {
+  final sorted = [...words]..sort((a, b) => a.left.compareTo(b.left));
+  double? spine;
+  var widest = width * 0.03;
+  var reached = sorted.first.right;
+  for (final (i, w) in sorted.indexed) {
+    final gap = w.left - reached;
+    final middle = reached + gap / 2;
+    if (gap > widest &&
+        (middle / width - 0.5).abs() < 0.1 &&
+        math.min(i, sorted.length - i) >= 8) {
+      widest = gap;
+      spine = middle;
+    }
+    reached = math.max(reached, w.right);
+  }
+  return spine;
+}
+
 /// The groups of words of a page in the order they are read.
 List<List<PositionedWord>> readingOrder(List<PositionedWord> words) {
   final runs = <_Run>[];

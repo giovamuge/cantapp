@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cantapp: i tuoi libretti, pronti da suonare</title>
+    <meta name="description" content="Cantapp trasforma PDF e foto di canzonieri in canzoni da suonare: testo, accordi, tonalità e scalette, sul telefono.">
+    <link rel="canonical" href="https://giovamuge.github.io/cantapp/it/">
+    <link rel="alternate" hreflang="en" href="https://giovamuge.github.io/cantapp/">
+    <link rel="alternate" hreflang="it" href="https://giovamuge.github.io/cantapp/it/">
+    <link rel="icon" href="../img/icon.png">
+    <link rel="stylesheet" href="../site.css">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://giovamuge.github.io/cantapp/it/">
+    <meta property="og:title" content="Cantapp: i tuoi libretti, pronti da suonare">
+    <meta property="og:description" content="Cantapp trasforma PDF e foto di canzonieri in canzoni da suonare: testo, accordi, tonalità e scalette, sul telefono.">
+    <meta property="og:image" content="https://giovamuge.github.io/cantapp/img/cover-it-light.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="module" src="../site.js"></script>
+  </head>
+  <body>
+    <header class="container nav">
+      <a class="brand" href="./"><img src="../img/icon.png" alt="" width="36" height="36">Cantapp</a>
+      <a href="../" lang="en" hreflang="en">English</a>
+      <a href="https://github.com/giovamuge/cantapp">GitHub</a>
+    </header>
+    <main>
+      <div class="container hero">
+        <div>
+          <h1>I tuoi libretti, pronti da suonare</h1>
+          <p class="lead">Trasforma PDF e foto di canzonieri in canzoni.</p>
+          <div class="actions">
+            <a class="button primary" href="#try">Prova su un brano</a>
+            <a class="button" href="https://github.com/giovamuge/cantapp">Codice su GitHub</a>
+          </div>
+        </div>
+        <figure class="screen">
+          <button class="opening" type="button" aria-label="Riapri il quaderno">
+            <video muted playsinline preload="auto" width="786" height="1704" poster="../img/shelf-it-light.webp" data-poster="../img/shelf-it-*.webp" data-src="../img/open-it-*.mp4"></video>
+          </button>
+          <figcaption>Tocca il quaderno per riaprirlo</figcaption>
+        </figure>
+      </div>
+
+      <section>
+        <div class="container">
+          <div class="head">
+            <h2>Entra una pagina, esce una canzone</h2>
+            <p>Dagli un PDF, una foto, un file di testo o ChordPro. Trova titoli, strofe, ritornelli e l’accordo sopra ogni parola.</p>
+          </div>
+          <div class="pair">
+            <pre class="sheet" tabindex="0">1. STRADA DI CASA
+
+Do           Sol
+Torno piano, la sera è chiara,
+La-           Fa
+conto i passi fino al portone.
+
+Rit.
+Fa              Do
+Strada di casa, portami ancora
+Sol           La-
+dove si canta fino all’aurora.</pre>
+            <figure class="screen">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="../img/song-it-dark.webp">
+              <img src="../img/song-it-light.webp" alt="Il brano in Cantapp: i diagrammi degli accordi in alto, poi il testo con gli accordi sopra e il ritornello distinto" width="786" height="1704" loading="lazy">
+            </picture>
+              <figcaption>Lo stesso brano in Cantapp</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="tinted demo" id="try" data-notation="italian" data-key="Tonalità *">
+        <div class="container">
+          <div class="head">
+            <h2>Troppo alta? Cambia tonalità</h2>
+            <p>Questi pulsanti fanno quello che fanno nell’app.</p>
+          </div>
+          <div class="controls" hidden>
+            <button class="button" type="button" data-do="down">Più bassa</button>
+            <output></output>
+            <button class="button" type="button" data-do="up">Più alta</button>
+            <button class="button" type="button" data-do="notation"></button>
+            <button class="button" type="button" data-do="chords" aria-pressed="false">Nascondi accordi</button>
+          </div>
+          <div class="song">
+            <div>
+            <h3>Strofa</h3>
+            <p class="line"><span data-chord="C">Torno piano, </span><span data-chord="G">la sera è chiara,</span></p>
+            <p class="line"><span data-chord="Am">conto i passi </span><span data-chord="F">fino al portone.</span></p>
+            <p class="line"><span data-chord="C">Una finestra </span><span data-chord="G">resta accesa,</span></p>
+            <p class="line"><span data-chord="F">qualcuno prova </span><span data-chord="G">la mia canzone.</span></p>
+            </div>
+            <div>
+            <h3>Ritornello</h3>
+            <p class="line"><span data-chord="F">Strada di casa, </span><span data-chord="C">portami ancora</span></p>
+            <p class="line"><span data-chord="G">dove si canta </span><span data-chord="Am">fino all’aurora.</span></p>
+            <p class="line"><span data-chord="F">Strada di casa, </span><span data-chord="C">non fare tardi,</span></p>
+            <p class="line"><span data-chord="G">metti un accordo </span><span data-chord="C">sotto i miei sguardi.</span></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container pair">
+          <div class="head">
+            <h2>Una serata in una scaletta</h2>
+            <p>Metti i brani in ordine e suonali uno dopo l’altro. Il testo scorre alla velocità che scegli, oppure ti ascolta e ti segue. Con un pedale Bluetooth giri pagina.</p>
+          </div>
+          <figure class="screen">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="../img/setlist-it-dark.webp">
+              <img src="../img/setlist-it-light.webp" alt="Una scaletta chiamata Sabato sera con sei brani numerati e il pulsante Suona" width="786" height="1704" loading="lazy">
+            </picture>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <div class="container pair flip">
+          <figure class="screen">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="../img/songs-it-dark.webp">
+              <img src="../img/songs-it-light.webp" alt="L’elenco di tutti i brani con il campo di ricerca" width="786" height="1704" loading="lazy">
+            </picture>
+          </figure>
+          <div class="head">
+            <h2>Basta mezzo verso</h2>
+            <p>La ricerca guarda in titoli, testi, autori e numeri. Perdona gli errori di battitura e gli accenti.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container">
+          <div class="head"><h2>E il resto</h2></div>
+          <table class="facts">
+            <tr><th scope="row">Stesso brano, più versioni</th><td>I brani con lo stesso titolo stanno insieme, da qualunque libretto arrivino.</td></tr>
+            <tr><th scope="row">Correggere una pagina</th><td>Modifichi un brano con la pagina originale accanto e metti un accordo toccando una parola.</td></tr>
+            <tr><th scope="row">Spartiti</th><td>I pentagrammi restano come sono stampati, come immagini dentro il brano.</td></tr>
+            <tr><th scope="row">Condividere</th><td>Mandi un brano o un libretto intero come file che si apre in Cantapp.</td></tr>
+            <tr><th scope="row">Lingue</th><td>Italiano, inglese, spagnolo, francese e tedesco.</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="night">
+        <div class="container">
+          <h2>Le tue canzoni restano sul telefono</h2>
+          <ul>
+            <li>Pagine, foto e voce vengono lette sul telefono, non su un server.</li>
+            <li>Nessun account, nessuna pubblicità, nessuna statistica.</li>
+            <li>Su Android il testo nelle foto lo legge ML Kit di Google. Lavora sul telefono, ma può mandare a Google dati tecnici di utilizzo, non le tue pagine.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <div class="container">
+          <div class="head">
+            <h2>Non è ancora negli store</h2>
+            <p>Cantapp è in rifinitura per iPhone e Android. Intanto puoi compilarla da te: il codice è pubblico e i passaggi sono nel README.</p>
+          </div>
+          <a class="button primary" href="https://github.com/giovamuge/cantapp/blob/master/README.it.md#sviluppo">Come compilarla</a>
+        </div>
+      </section>
+    </main>
+    <footer class="container">
+      <span>Creata da Giovanni Mugelli</span>
+      <a href="https://github.com/giovamuge/cantapp">GitHub</a>
+      <a href="https://github.com/giovamuge/cantapp/blob/master/LICENSE.md">Licenza</a>
+      <a href="https://github.com/giovamuge/cantapp/blob/master/SECURITY.md">Sicurezza</a>
+    </footer>
+  </body>
+</html>
